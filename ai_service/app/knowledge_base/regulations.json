@@ -1,0 +1,45 @@
+[
+  {
+    "id": "REG-ATT-01",
+    "section": "Attendance & Condonation Regulations",
+    "title": "Mandatory 75% Attendance Requirement",
+    "keywords": ["attendance", "shortage", "detention", "eligibility", "75%"],
+    "content": "A student must secure a minimum aggregate attendance of 75% in each enrolled subject to become eligible to appear for the Semester End Examinations. Students with attendance below 75% are classified under ATTENDANCE_SHORTAGE and are liable for detention from the examination series."
+  },
+  {
+    "id": "REG-ATT-02",
+    "section": "Attendance & Condonation Regulations",
+    "title": "Medical Condonation Guidelines",
+    "keywords": ["condonation", "medical", "leave", "hospitalization", "65%"],
+    "content": "The Principal / Head of Institution may condone an attendance shortage up to a maximum of 10% (i.e. aggregate attendance between 65.0% and 74.9%) on genuine medical grounds, hospitalization, or approved institutional representation. The student must submit an official medical certificate within 7 working days of returning to campus along with the prescribed condonation processing fee."
+  },
+  {
+    "id": "REG-EXM-01",
+    "section": "Examination & Grading Regulations",
+    "title": "UGC/Anna University 10-Point Letter Grading System",
+    "keywords": ["grading", "grades", "marks", "grade points", "scale", "O", "A+", "RA", "pass"],
+    "content": "Student academic performance is evaluated on a 10-point scale: 'O' (Outstanding, 90-100%, 10.0 GP), 'A+' (Excellent, 80-89%, 9.0 GP), 'A' (Very Good, 70-79%, 8.0 GP), 'B+' (Good, 60-69%, 7.0 GP), 'B' (Above Average, 50-59%, 6.0 GP), 'C' (Pass, 40-49%, 5.0 GP), 'RA' (Re-Appear / Fail, <40%, 0.0 GP), and 'AB' (Absent, 0.0 GP). A minimum of 40% in internal and external components is required to pass a subject."
+  },
+  {
+    "id": "REG-EXM-02",
+    "section": "Examination & Grading Regulations",
+    "title": "SGPA and CGPA Calculation Formula",
+    "keywords": ["sgpa", "cgpa", "credits", "gpa", "calculation", "formula"],
+    "content": "Semester Grade Point Average (SGPA) is computed as: SGPA = SUM(Credits_i * Grade_Point_i) / SUM(Credits_i) across all subjects in that semester. Cumulative Grade Point Average (CGPA) is computed across all completed terms weighted by the total academic credits earned."
+  },
+  {
+    "id": "REG-FEE-01",
+    "section": "Fee & Financial Policies",
+    "title": "Academic Fee Payment Due Dates and Concessions",
+    "keywords": ["fees", "due date", "concession", "scholarship", "installment", "refund"],
+    "content": "Tuition and institutional fees must be paid in full or via approved installments on or before the published due date. Concessions or merit scholarships approved by the institution reduce net payable fees. Payments overdue past the deadline incur administrative late fee penalties."
+  },
+  {
+    "id": "REG-LIB-01",
+    "section": "Library & Resource Regulations",
+    "title": "Book Borrowing Quotas and Overdue Fine Tariffs",
+    "keywords": ["library", "books", "borrowing", "quota", "fines", "overdue", "checkout"],
+    "content": "Enrolled undergraduate students may borrow a maximum of 3 physical books simultaneously for a standard loan period of 14 calendar days. Faculty members may borrow up to 6 books for 30 days. Overdue returns are assessed a statutory fine of Rs. 5.00 per day per book past the designated due date."
+  }
+]
+

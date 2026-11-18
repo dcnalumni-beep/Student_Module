@@ -1,0 +1,3 @@
+# Database backups directory placeholder
+# Keep this directory in version control while excluding actual .sql / .dump backup files
+
