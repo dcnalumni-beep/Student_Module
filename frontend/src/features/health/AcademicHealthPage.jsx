@@ -1,20 +1,17 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Activity,
   HeartPulse,
-  Sparkles,
-  CheckCircle2,
   AlertTriangle,
-  ArrowRight,
   BarChart3,
-  School,
   Server,
   Database,
   Cpu,
   ShieldCheck,
   RefreshCw,
-  Users,
-  GraduationCap
+  GraduationCap,
+  FileText,
 } from 'lucide-react';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { StatCard } from '../../components/ui/StatCard';
@@ -23,11 +20,12 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 
 export function AcademicHealthPage() {
+  const navigate = useNavigate();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
-    setTimeout(() => setIsRefreshing(false), 600);
+    setTimeout(() => setIsRefreshing(false), 500);
   };
 
   const departments = [
@@ -42,118 +40,113 @@ export function AcademicHealthPage() {
     { code: 'CIVIL', name: 'Civil Engineering', students: 222, faculty: 14, passRate: '82.0%', riskStudents: 15, attendance: '85.0%' },
   ];
 
+  const totals = useMemo(() => {
+    const totalStudents = departments.reduce((acc, d) => acc + d.students, 0);
+    const totalRisk = departments.reduce((acc, d) => acc + d.riskStudents, 0);
+    return { totalStudents, totalRisk, count: departments.length };
+  }, []);
+
   const subsystems = [
-    { name: 'Node.js REST API Gateway', port: ':3000', status: 'ONLINE', latency: '12ms', icon: Server },
-    { name: 'Python AI Microservice', port: ':8000', status: 'ONLINE', latency: '48ms', icon: Cpu },
-    { name: 'MySQL Database Server', port: ':3306', status: 'ONLINE', latency: '4ms', icon: Database },
-    { name: 'Scikit-Learn Risk Model', version: 'v1.0 (97.6%)', status: 'LOADED', latency: '2ms', icon: ShieldCheck },
-    { name: 'RAG Knowledge Regulations', items: '24 Rules', status: 'ACTIVE', latency: '1ms', icon: Sparkles },
+    { name: 'Node.js REST API Gateway', meta: 'Port :3000', status: 'ONLINE', latency: '12ms', icon: Server },
+    { name: 'Python AI Microservice', meta: 'Port :8000', status: 'ONLINE', latency: '48ms', icon: Cpu },
+    { name: 'MySQL Database Server', meta: 'Port :3306', status: 'ONLINE', latency: '4ms', icon: Database },
+    { name: 'Academic Risk Classifier', meta: 'v1.0', status: 'LOADED', latency: '2ms', icon: ShieldCheck },
+    { name: 'Regulation Policy Index', meta: '24 Rules', status: 'ACTIVE', latency: '1ms', icon: FileText },
   ];
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-6 pb-8">
       <PageHeader
         title="Academic Health & System Status"
-        subtitle="Departmental cohort health metrics, pass rate trajectories, and core microservice engine status"
+        subtitle="Departmental cohort health metrics, pass rate trajectories, and service status."
         badge={<Badge variant="success" dot>All Subsystems Operational</Badge>}
-      >
-        <Button
-          variant="outline"
-          size="sm"
-          icon={RefreshCw}
-          onClick={handleRefresh}
-          className={isRefreshing ? 'animate-spin' : ''}
-        >
-          Refresh Telemetry
-        </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          icon={BarChart3}
-          onClick={() => window.location.href = '/reports'}
-        >
-          Visual Analytics
-        </Button>
-      </PageHeader>
+        actions={
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={RefreshCw}
+              onClick={handleRefresh}
+            >
+              {isRefreshing ? 'Refreshing...' : 'Refresh'}
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={BarChart3}
+              onClick={() => navigate('/reports')}
+            >
+              Visual Analytics
+            </Button>
+          </div>
+        }
+      />
 
-      {/* Macro Health Overview Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {/* 4 Summary Metrics */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          title="Overall Academic Pass Rate"
+          label="Overall Pass Rate"
           value="89.6%"
-          subtitle="Autonomous Semester Average"
+          subtext="+1.8% vs previous semester"
           icon={HeartPulse}
-          color="emerald"
-          trend={{ value: '+1.8%', isPositive: true, label: 'vs last semester' }}
+          tone="emerald"
         />
         <StatCard
-          title="Monitored Student Cohorts"
-          value="1,842"
-          subtitle="Across 6 Academic Departments"
+          label="Monitored Cohorts"
+          value={totals.totalStudents.toLocaleString()}
+          subtext={`Across ${totals.count} Academic Departments`}
           icon={GraduationCap}
-          color="brand"
-          trend={{ value: '100% Synced', isPositive: true }}
+          tone="navy"
         />
         <StatCard
-          title="Active At-Risk Alerts"
-          value="68"
-          subtitle="Identified for early intervention"
+          label="Active At-Risk Cases"
+          value={totals.totalRisk}
+          subtext="Flagged for faculty intervention"
           icon={AlertTriangle}
-          color="rose"
-          trend={{ value: '-12 cases', isPositive: true, label: 'resolved this term' }}
+          tone="rose"
         />
         <StatCard
-          title="Subsystems Operational"
+          label="Subsystems Operational"
           value="5 / 5"
-          subtitle="API, AI, DB, Model & RAG"
+          subtext="API, AI, Database, Model & Index"
           icon={Activity}
-          color="teal"
-          trend={{ value: '99.98% uptime', isPositive: true }}
+          tone="teal"
         />
       </div>
 
-      {/* Main Grid: Academic Departments Health (Col 2) + System Status (Col 1) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Card 1: Academic Departments & Cohort Health */}
         <Card className="lg:col-span-2">
           <CardHeader>
             <div>
               <CardTitle>Academic Departments & Cohort Health</CardTitle>
-              <CardDescription>Live student headcount, faculty allocation, and pass percentages</CardDescription>
+              <CardDescription>Student headcount, faculty allocation, and pass rates</CardDescription>
             </div>
-            <Badge variant="brand">9 Departments</Badge>
+            <Badge variant="navy">{departments.length} Departments</Badge>
           </CardHeader>
           <CardContent>
-            <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
-              {departments.map((dept, i) => (
-                <div key={i} className="py-3.5 flex items-center justify-between hover:bg-slate-50/50 dark:hover:bg-slate-800/40 px-2 rounded-lg transition-colors">
-                  <div className="space-y-1">
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {departments.map((dept) => (
+                <div key={dept.code} className="py-3 flex items-center justify-between hover:bg-slate-50/60 dark:hover:bg-slate-800/40 px-2 rounded-lg transition-colors">
+                  <div className="space-y-0.5 min-w-0 pr-4">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-brand-600 dark:text-brand-400">
+                      <span className="font-mono text-xs font-semibold text-navy-700 dark:text-blue-400">
                         {dept.code}
                       </span>
-                      <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                      <span className="text-sm font-semibold text-slate-900 dark:text-white truncate">
                         {dept.name}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
-                      <span>{dept.students} Enrolled Students</span>
-                      <span>&bull;</span>
-                      <span>{dept.faculty} Faculty</span>
-                      <span>&bull;</span>
-                      <span className="text-emerald-600 dark:text-emerald-400 font-medium">Avg Attendance: {dept.attendance}</span>
+                    <div className="text-xs text-slate-500">
+                      {dept.students} Students · {dept.faculty} Faculty · {dept.riskStudents} At-Risk
                     </div>
                   </div>
-                  <div className="flex items-center gap-4">
-                    <div className="text-right">
-                      <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 font-mono block">
-                        {dept.passRate}
-                      </span>
-                      <span className="text-[10px] text-slate-400">Pass Rate</span>
+                  <div className="text-right shrink-0">
+                    <div className="text-sm font-mono font-semibold text-emerald-600 dark:text-emerald-400">
+                      {dept.passRate}
                     </div>
-                    <Badge variant={dept.riskStudents > 12 ? 'danger' : 'neutral'} size="sm">
-                      {dept.riskStudents} At-Risk
-                    </Badge>
+                    <div className="text-[11px] font-mono text-slate-400">
+                      {dept.attendance} Att.
+                    </div>
                   </div>
                 </div>
               ))}
@@ -161,56 +154,55 @@ export function AcademicHealthPage() {
           </CardContent>
         </Card>
 
-        {/* Card 2: System & Subsystem Status */}
-        <Card className="lg:col-span-1">
+        <Card>
           <CardHeader>
             <div>
-              <CardTitle>System & Subsystem Status</CardTitle>
-              <CardDescription>Live microservices and database engines</CardDescription>
+              <CardTitle>Service Telemetry</CardTitle>
+              <CardDescription>Core backend & institutional services</CardDescription>
             </div>
-            <Badge variant="emerald">Healthy</Badge>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-3">
-              {subsystems.map((svc, idx) => {
-                const IconComponent = svc.icon;
-                return (
-                  <div
-                    key={idx}
-                    className="p-3 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 flex items-center justify-center border border-slate-200/60 dark:border-slate-700/60 text-brand-600 dark:text-brand-400 shrink-0">
-                        <IconComponent className="w-3.5 h-3.5" />
-                      </div>
-                      <div>
-                        <span className="font-semibold text-slate-800 dark:text-slate-200 block">
-                          {svc.name}
-                        </span>
-                        <span className="text-[10px] text-slate-500 font-mono">
-                          {svc.port || svc.version || svc.items}
-                        </span>
-                      </div>
+          <CardContent className="space-y-3">
+            {subsystems.map((svc, sIdx) => {
+              const Icon = svc.icon;
+              const borders = [
+                'border-l-4 border-l-blue-600 bg-blue-50/40 dark:bg-blue-950/20',
+                'border-l-4 border-l-[#0F172A] bg-slate-100/80 dark:bg-slate-800/60',
+                'border-l-4 border-l-teal-600 bg-teal-50/40 dark:bg-teal-950/20',
+                'border-l-4 border-l-emerald-600 bg-emerald-50/40 dark:bg-emerald-950/20',
+                'border-l-4 border-l-indigo-600 bg-indigo-50/40 dark:bg-indigo-950/20',
+              ];
+              return (
+                <div
+                  key={svc.name}
+                  className={`p-3.5 rounded-lg border border-slate-200/80 dark:border-slate-700/60 flex items-center justify-between gap-3 ${borders[sIdx % borders.length]}`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-lg bg-[#0F172A] text-white dark:bg-slate-700 flex items-center justify-center shrink-0">
+                      <Icon className="w-4 h-4" />
                     </div>
-                    <div className="text-right">
-                      <span className="text-emerald-600 dark:text-emerald-400 font-bold font-mono text-[11px] block">
-                        {svc.status}
-                      </span>
-                      <span className="text-[10px] text-slate-400 font-mono">{svc.latency}</span>
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-slate-900 dark:text-white truncate">{svc.name}</div>
+                      <div className="text-xs font-mono text-slate-600 dark:text-slate-400">{svc.meta}</div>
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                      {svc.status}
+                    </div>
+                    <div className="text-xs font-mono text-slate-500">{svc.latency}</div>
+                  </div>
+                </div>
+              );
+            })}
 
             <div className="pt-2">
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
-                className="w-full text-xs"
-                onClick={() => window.location.href = '/reports'}
+                className="w-full"
+                onClick={() => navigate('/reports')}
               >
-                Open Full System Telemetry
+                Open Reports & Analytics
               </Button>
             </div>
           </CardContent>

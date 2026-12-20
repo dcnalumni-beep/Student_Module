@@ -27,9 +27,27 @@
     --color-accent: #14b8a6;
   }
 
+  html {
+    font-size: 16px;
+  }
+
+  @media (min-width: 768px) {
+    html {
+      font-size: 17.5px;
+    }
+  }
+
+  @media (min-width: 1440px) {
+    html {
+      font-size: 18px;
+    }
+  }
+
   body {
     background-color: var(--color-bg-primary);
     color: var(--color-text-main);
+    font-size: 1rem;
+    line-height: 1.5;
     overflow-x: hidden;
   }
 }
@@ -53,29 +71,23 @@
   background: #64748b;
 }
 
-/* Glassmorphism Surface Class */
+/* Enterprise Surface Classes (Restrained Solid Surfaces) */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(226, 232, 240, 0.8);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
 }
 .dark .glass-panel {
-  background: rgba(17, 24, 39, 0.8);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(51, 65, 85, 0.5);
+  background: #111827;
+  border: 1px solid #1e293b;
 }
 
 .glass-card {
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(8px);
+  background: #ffffff;
   border: 1px solid #e2e8f0;
 }
 .dark .glass-card {
-  background: rgba(21, 29, 48, 0.85);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(51, 65, 85, 0.6);
+  background: #111827;
+  border: 1px solid #1e293b;
 }
 
 /* Shimmer animation utility */

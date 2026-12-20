@@ -156,7 +156,7 @@ export function LateralVsRegularView() {
       {/* Visual Charts Grid: Grouped Bar & Adaptation Curve */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Recharts Grouped Bar Chart: Academic Competency Benchmarking */}
-        <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4">
+        <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h4 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
@@ -214,7 +214,7 @@ export function LateralVsRegularView() {
         </div>
 
         {/* Recharts Line/Area Chart: Longitudinal Semester Adaptation Curve */}
-        <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4">
+        <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
           <div>
             <h4 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
@@ -268,7 +268,7 @@ export function LateralVsRegularView() {
       </div>
 
       {/* Institutional Actionable Insights & Recommendations */}
-      <div className="p-6 rounded-3xl bg-gradient-to-r from-slate-900 via-brand-950 to-slate-900 text-white border border-slate-800 shadow-md space-y-4">
+      <div className="p-6 rounded-xl bg-navy-900 text-white border border-slate-800 shadow-xs space-y-4">
         <div className="flex items-center gap-2 text-brand-300 font-bold text-xs uppercase tracking-wider">
           <Lightbulb className="w-4 h-4 text-brand-400" />
           <span>Institutional Academic Insights & Strategic Recommendations</span>
@@ -308,7 +308,7 @@ export function LateralVsRegularView() {
       </div>
 
       {/* Cross-Department Regular vs. Lateral Entry Granular Ledger */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4">
+      <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h4 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">

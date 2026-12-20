@@ -12,7 +12,8 @@ const {
   updateStudentSchema,
   updateStudentStatusSchema,
   enrollTermSchema,
-  linkParentSchema
+  linkParentSchema,
+  extractStudentRecordSchema
 } = require('../validators/studentValidators');
 
 const router = express.Router();
@@ -21,6 +22,7 @@ router.use(requireAuth);
 
 // 1. Master Student Demographic CRUD
 router.get('/students', requirePermission('STUDENT_READ'), studentController.listStudents);
+router.post('/students/extract-from-image', requirePermission('STUDENT_CREATE'), validate(extractStudentRecordSchema), studentController.extractStudentFromImage);
 router.post('/students', requirePermission('STUDENT_CREATE'), validate(createStudentSchema), studentController.createStudent);
 router.get('/students/:id', requirePermission('STUDENT_READ'), studentController.getStudent);
 router.put('/students/:id', requirePermission('STUDENT_UPDATE'), validate(updateStudentSchema), studentController.updateStudent);

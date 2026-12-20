@@ -43,7 +43,7 @@ export function FeesPage() {
     {
       header: 'Payment Channel',
       accessor: 'method',
-      cell: ({ value }) => <span className="font-mono text-xs">{value}</span>,
+      cell: ({ value }) => <span className="font-mono text-sm">{value}</span>,
     },
     {
       header: 'Status',

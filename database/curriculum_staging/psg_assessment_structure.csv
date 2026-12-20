@@ -1,0 +1,5 @@
+assessment_id,scheme_id,course_classification,internal_marks,external_marks,total_marks,min_attendance_pct,cgpa_formula,verification_status,source_id,notes
+ASM-PSG-GEN,SCH-2024,THEORY,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,75,NOT PUBLISHED,REQUIRES COLLEGE CONFIRMATION,SRC-PSG-COE,Official CA/End-Sem mark splits and SGPA/CGPA formula must be obtained from coe@psgpolytech.ac.in or College Calendar.
+ASM-PSG-PRAC,SCH-2024,PRACTICAL,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,75,NOT PUBLISHED,REQUIRES COLLEGE CONFIRMATION,SRC-PSG-COE,Exact practical evaluation split not published on open web.
+ASM-PSG-ILE,SCH-2024,PRACTICUM,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,75,NOT PUBLISHED,REQUIRES COLLEGE CONFIRMATION,SRC-PSG-COE,Integrated Learning Experience (ILE) evaluation rubric not published on open web.
+ASM-PSG-AUD,SCH-2024,AUDIT,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,REQUIRES COLLEGE CONFIRMATION,SRC-PSG-COE,Audit course credit/pass-only treatment requires official 2024 Scheme regulation PDF.

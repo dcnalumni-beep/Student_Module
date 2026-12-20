@@ -1,0 +1,9 @@
+source_id,source_title,source_url,access_type,extraction_date,scheme_scope,verification_status
+SRC-PSG-HOME,PSG Polytechnic College Official Website & Departments Portal,https://www.psgpolytech.ac.in/,PUBLIC_WEB_SEARCH,2026-12-20,General / Programmes,OFFICIAL WEBSITE VERIFIED
+SRC-PSG-DME24,DME Department Course Structure (2024 Scheme),https://www.psgpolytech.ac.in/ (DME course structure),PUBLIC_WEB_SEARCH,2026-12-20,SCH-2024,OFFICIAL WEBSITE VERIFIED
+SRC-PSG-DIT,DIT Department Course Structure,https://www.psgpolytech.ac.in/ (DIT course structure),PUBLIC_WEB_SEARCH,2026-12-20,SCH-2024,PARTIALLY VERIFIED
+SRC-PSG-DCN,DCN Department Course Structure (2024 Scheme),https://www.psgpolytech.ac.in/ (DCN course structure),PUBLIC_WEB_SEARCH,2026-12-20,SCH-2024,OFFICIAL WEBSITE VERIFIED
+SRC-PSG-DCE,DCE Department Course Structure (2021 Scheme),https://www.psgpolytech.ac.in/ (DCE course structure),PUBLIC_WEB_SEARCH,2026-12-20,SCH-2021,OFFICIAL WEBSITE VERIFIED
+SRC-PSG-DTT,DTT Department Course Structure (2018/2024 references),https://www.psgpolytech.ac.in/ (DTT course structure),PUBLIC_WEB_SEARCH,2026-12-20,SCH-2018 / SCH-2024,PARTIALLY VERIFIED
+SRC-PSG-INTRANET,PSG Polytechnic Intranet Syllabus Portal (Restricted),http://intranet.psgpolytech / http://ecampus.psgpolytech.ac.in,RESTRICTED_NOT_ACCESSED,2026-12-20,SCH-2018 / SCH-2021 / SCH-2024,REQUIRES COLLEGE CONFIRMATION
+SRC-PSG-COE,Office of the Controller of Examinations (CoE),coe@psgpolytech.ac.in,INSTITUTIONAL_CONTACT,2026-12-20,All Schemes,REQUIRES COLLEGE CONFIRMATION

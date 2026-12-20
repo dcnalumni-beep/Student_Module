@@ -11,8 +11,8 @@ export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('studentmodule_theme');
     if (saved) return saved;
-    // Default to 'dark' for rich, high-contrast institutional dark mode
-    return 'dark';
+    // Enterprise light-first default (white and light-grey surfaces)
+    return 'light';
   });
 
   useEffect(() => {

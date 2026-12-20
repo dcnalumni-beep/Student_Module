@@ -64,6 +64,7 @@ import { Input } from '../../components/ui/Input';
 import { Tabs } from '../../components/ui/Tabs';
 import { cn } from '../../utils/cn';
 import { StudentProfileModal } from './StudentProfileModal';
+import { DepartmentsDirectoryView } from './DepartmentsDirectoryView';
 
 // =============================================================================
 // COMPREHENSIVE DATA FOR ALL 9 DEPARTMENTS WITH DEMOGRAPHIC CENSUS
@@ -1552,11 +1553,54 @@ export function DepartmentDetailPage() {
   const { code } = useParams();
   const navigate = useNavigate();
 
-  // Normalize code and fallback to CSE, support AIDS alias
-  const rawCode = decodeURIComponent(code || 'CSE').trim();
+  // If no department code is specified (/departments), display all departments directory
+  if (!code) {
+    return (
+      <DepartmentsDirectoryView
+        departmentsMap={DEPARTMENTS_DATA}
+        metricsMap={DEPARTMENT_ADVANCED_METRICS}
+        onSelectDepartment={(deptCode) => navigate(`/departments/${encodeURIComponent(deptCode)}`)}
+      />
+    );
+  }
+
+  // Normalize code and support AIDS alias for AI&DS
+  const rawCode = decodeURIComponent(code).trim();
   const normalizedKey = rawCode.replace(/[-_]/g, '').toUpperCase() === 'AIDS' ? 'AI&DS' : rawCode.toUpperCase();
-  const currentCode = DEPARTMENTS_DATA[normalizedKey] ? normalizedKey : 'CSE';
-  const dept = DEPARTMENTS_DATA[currentCode] || DEPARTMENTS_DATA.CSE;
+
+  if (!DEPARTMENTS_DATA[normalizedKey]) {
+    return (
+      <div className="space-y-6 pb-12">
+        <PageHeader
+          title="Department Not Found"
+          subtitle={`No department record exists for code "${rawCode}".`}
+          breadcrumbs={[
+            { label: 'Dashboard', to: '/' },
+            { label: 'Departments', to: '/departments' },
+            { label: rawCode },
+          ]}
+        />
+        <Card>
+          <CardContent className="p-10 text-center space-y-4">
+            <Building2 className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto" />
+            <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              We couldn't find a department matching "{rawCode}".
+            </p>
+            <Button variant="primary" size="sm" icon={ArrowLeft} onClick={() => navigate('/departments')}>
+              Back to All Departments
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return <DepartmentDetailContent key={normalizedKey} currentCode={normalizedKey} />;
+}
+
+function DepartmentDetailContent({ currentCode }) {
+  const navigate = useNavigate();
+  const dept = DEPARTMENTS_DATA[currentCode];
   const advancedMetrics = DEPARTMENT_ADVANCED_METRICS[currentCode] || DEPARTMENT_ADVANCED_METRICS.CSE;
   const DeptIcon = dept.icon || Code2;
 
@@ -1677,7 +1721,7 @@ export function DepartmentDetailPage() {
 
   // Launch Sara AI Academic Audit with Department Context
   const handleLaunchSaraAudit = () => {
-    const auditPrompt = `Hello Sara, please generate an executive academic and operational audit for the Department of ${dept.name} (${dept.code}). Analyze student enrollment (${dept.stats.students} scholars across 4 cohort years), gender demographic balance (${dept.demographics.students.male} male, ${dept.demographics.students.female} female scholars; Parity Score: ${dept.demographics.parityScore}), faculty cadre (${dept.stats.faculty} professors, Teacher-Student ratio ${dept.stats.ratio}), term pass rate (${dept.stats.passRate}), statutory attendance compliance (${dept.stats.attendance}%), career placements (${advancedMetrics.placement.medianCtc} median CTC, ${advancedMetrics.placement.rate} placement rate, top recruiters: ${advancedMetrics.placement.topRecruiters.join(', ')}), and sponsored research output (${advancedMetrics.research.fundedGrants} grants, ${advancedMetrics.research.papers} papers). Detail strategic recommendations for faculty workload balancing, at-risk scholar retention, and DOTE lateral entry transition support under UGC / Autonomous regulations.`;
+    const auditPrompt = `Hello Sara, please generate an executive academic and operational audit for the Department of ${dept.name} (${dept.code}). Analyze student enrollment (${dept.stats.students} scholars across 4 cohort years), gender demographic balance (${dept.demographics.students.male} male, ${dept.demographics.students.female} female scholars; Parity Score: ${dept.demographics.parityScore}), faculty cadre (${dept.stats.faculty} professors, Teacher-Student ratio ${dept.stats.ratio}), term pass rate (${dept.stats.passRate}), statutory attendance compliance (${dept.stats.attendance}), career placements (${advancedMetrics.placement.medianCtc} median CTC, ${advancedMetrics.placement.rate} placement rate, top recruiters: ${advancedMetrics.placement.topRecruiters.join(', ')}), and sponsored research output (${advancedMetrics.research.fundedGrants} grants, ${advancedMetrics.research.papers} papers). Detail strategic recommendations for faculty workload balancing, at-risk scholar retention, and DOTE lateral entry transition support under UGC / Autonomous regulations.`;
 
     showToast(`Initiating Sara AI Academic Audit for ${dept.code}...`, 'info');
     setTimeout(() => {
@@ -1705,7 +1749,7 @@ Accreditation: ${dept.accreditation} | Autonomous CBCS | Est. ${dept.established
 
 2. ACADEMIC & PLACEMENT VITAL SIGNS:
    - Term Pass Rate: ${dept.stats.passRate}
-   - Statutory Attendance Average: ${dept.stats.attendance}%
+   - Statutory Attendance Average: ${dept.stats.attendance}
    - Placement Rate: ${advancedMetrics.placement.rate}
    - Median CTC: ${advancedMetrics.placement.medianCtc} | Peak CTC: ${advancedMetrics.placement.highestCtc}
    - Total Institutional Offers: ${advancedMetrics.placement.offersCount}
@@ -1733,978 +1777,138 @@ Generated via Sara AI Academic Intelligence Suite — Autonomous ERP Architectur
   };
 
   const tabsConfig = [
-    { id: 'students', label: 'Students & Cohort Roster', icon: GraduationCap, badge: dept.students.length },
-    { id: 'faculty', label: 'Faculty Directory & Workload', icon: Users, badge: dept.faculty.length },
+    { id: 'students', label: 'Students Roster', icon: GraduationCap, badge: dept.students.length },
+    { id: 'faculty', label: 'Faculty & Workload', icon: Users, badge: dept.faculty.length },
     { id: 'curriculum', label: 'Laboratories & Facilities', icon: BookOpen, badge: dept.labs.length },
   ];
 
   return (
-    <div className="relative space-y-8 animate-fade-in pb-16">
-      {/* Dynamic Ambient Color Glow Aura */}
-      <div
-        className={cn(
-          "absolute -top-16 left-1/2 -translate-x-1/2 w-4/5 h-80 rounded-full blur-3xl opacity-20 dark:opacity-25 pointer-events-none transition-all duration-700 bg-gradient-to-r",
-          dept.bannerGradient
-        )}
-      />
-
-      {/* Floating Notification Toast */}
+    <div className="space-y-6 pb-12">
+      {/* Notification Toast */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 animate-slide-up flex items-center gap-3 px-4 py-3 rounded-2xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-2xl border border-slate-700/50 dark:border-slate-200">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-lg border border-slate-700/50 dark:border-slate-200">
           {toast.type === 'success' ? (
-            <CheckCircle2 className="w-5 h-5 text-emerald-400 dark:text-emerald-600 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />
           ) : toast.type === 'info' ? (
-            <Sparkles className="w-5 h-5 text-sky-400 dark:text-sky-600 shrink-0" />
+            <Sparkles className="w-4 h-4 text-sky-400 dark:text-sky-600 shrink-0" />
           ) : (
-            <AlertTriangle className="w-5 h-5 text-amber-400 dark:text-amber-600 shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-amber-400 dark:text-amber-600 shrink-0" />
           )}
-          <span className="text-xs font-semibold">{toast.message}</span>
+          <span className="text-xs font-medium">{toast.message}</span>
         </div>
       )}
 
-      {/* ===================================================================== */}
-      {/* 1. TOP BREADCRUMB & EXECUTIVE DEPARTMENT SWITCHER                      */}
-      {/* ===================================================================== */}
-      <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            icon={ArrowLeft}
-            onClick={() => navigate('/')}
-            className="shadow-xs hover:border-brand-500"
-          >
-            Dashboard
-          </Button>
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span>Academic Departments</span>
-            <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
-            <span className="font-mono font-bold text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
-              {dept.code}
-            </span>
-          </div>
-        </div>
+      {/* Enterprise Page Header */}
+      <PageHeader
+        title={`${dept.name} (${dept.code})`}
+        subtitle={`${dept.degree} • ${dept.accreditation} • Est. ${dept.established}`}
+        breadcrumbs={[
+          { label: 'Dashboard', to: '/' },
+          { label: 'Departments', to: '/departments' },
+          { label: dept.code },
+        ]}
+        badge={<Badge variant="neutral">{dept.stats.ratio} Ratio</Badge>}
+      >
+        <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={() => navigate('/departments')}>
+          All Departments
+        </Button>
 
-        {/* Quick Department Switcher + Quick Pill Hoppers */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="hidden lg:flex items-center gap-1 text-[11px] font-semibold text-slate-400">
-            <span>Quick:</span>
-            {['CSE', 'AI&DS', 'ECE', 'MECH'].map((shortcut) => (
-              <button
-                key={shortcut}
-                onClick={() => navigate(`/departments/${shortcut}`)}
-                className={cn(
-                  "px-2 py-0.5 rounded-md transition-all font-mono",
-                  currentCode === shortcut
-                    ? "bg-brand-600 text-white font-bold shadow-xs"
-                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                )}
-              >
-                {shortcut}
-              </button>
-            ))}
-          </div>
+        <select
+          value={currentCode}
+          onChange={(e) => navigate(`/departments/${encodeURIComponent(e.target.value)}`)}
+          aria-label="Switch department"
+          className="px-3 py-1.5 rounded-lg text-sm font-medium bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600"
+        >
+          {Object.keys(DEPARTMENTS_DATA).map((c) => (
+            <option key={c} value={c}>
+              {c} — {DEPARTMENTS_DATA[c].name}
+            </option>
+          ))}
+        </select>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-slate-500 font-medium hidden sm:inline">Switch Department:</span>
-            <select
-              value={currentCode}
-              onChange={(e) => navigate(`/departments/${e.target.value}`)}
-              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer shadow-sm hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
-            >
-              {Object.keys(DEPARTMENTS_DATA).map((c) => (
-                <option key={c} value={c}>
-                  {c} — {DEPARTMENTS_DATA[c].name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <Button variant="outline" size="sm" icon={Download} onClick={handleExportCensus}>
+          Export Summary
+        </Button>
+
+        <Button variant="primary" size="sm" icon={Sparkles} onClick={handleLaunchSaraAudit}>
+          AI Audit
+        </Button>
+      </PageHeader>
+
+      {/* 4 Essential Department Metrics */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title="Enrolled Students"
+          value={dept.stats.students}
+          subtitle={`${dept.demographics.students.male} M • ${dept.demographics.students.female} F`}
+          icon={GraduationCap}
+          color="brand"
+        />
+        <StatCard
+          title="Department Faculty"
+          value={dept.stats.faculty}
+          subtitle={`${dept.demographics.faculty.male} M • ${dept.demographics.faculty.female} F`}
+          icon={Users}
+          color="navy"
+        />
+        <StatCard
+          title="Term Pass Rate"
+          value={dept.stats.passRate}
+          subtitle={`${dept.stats.atRisk} students on watchlist`}
+          icon={Award}
+          color="emerald"
+        />
+        <StatCard
+          title="Attendance Rate"
+          value={dept.stats.attendance}
+          subtitle={`Placement: ${advancedMetrics.placement.rate}`}
+          icon={CheckCircle2}
+          color="teal"
+        />
       </div>
 
-      {/* ===================================================================== */}
-      {/* 2. SPECTACULAR HERO FLIGHT DECK (Ambient Aura + 6-Metric HUD Pods)    */}
-      {/* ===================================================================== */}
-      <div className={cn(
-        "relative rounded-3xl overflow-hidden p-6 sm:p-8 lg:p-10 text-white shadow-2xl bg-gradient-to-r border border-white/10",
-        dept.bannerGradient
-      )}>
-        {/* Subtle patterned overlay */}
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col gap-8">
-          {/* Top Row: Department Branding, Accreditations & Action Deck */}
-          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
-            <div className="space-y-3 max-w-2xl">
-              {/* Accreditations & Identifiers */}
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="px-3.5 py-1 rounded-full text-xs font-mono font-black bg-white/20 backdrop-blur-md text-white border border-white/30 shadow-xs">
-                  {dept.code}
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/25 backdrop-blur-md text-emerald-100 border border-emerald-300/35 shadow-xs">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  {dept.accreditation}
-                </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-white/15 backdrop-blur-md text-white/90 border border-white/20">
-                  <Landmark className="w-3.5 h-3.5 text-white/80" />
-                  {advancedMetrics.accreditations.autonomousRegulation}
-                </span>
-                <span className="text-xs text-white/80 font-medium">
-                  Est. {dept.established}
-                </span>
-              </div>
-
-              {/* Title & Degrees */}
-              <div>
-                <h1 className="text-3xl sm:text-4xl font-black tracking-tight drop-shadow-sm flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center shrink-0 shadow-lg">
-                    <DeptIcon className="w-7 h-7 text-white" />
-                  </div>
-                  <span>{dept.name}</span>
-                </h1>
-                <p className="text-sm sm:text-base text-white/95 font-medium mt-1.5 drop-shadow-xs">
-                  {dept.degree}
-                </p>
-              </div>
-
-              <p className="text-xs sm:text-sm text-white/80 leading-relaxed font-normal pt-1">
-                {dept.description}
-              </p>
-            </div>
-
-            {/* Quick Action Flight Deck */}
-            <div className="flex flex-wrap lg:flex-col items-stretch gap-2.5 shrink-0">
-              {/* Sara AI Academic Audit Button */}
-              <button
-                onClick={handleLaunchSaraAudit}
-                className="px-4 py-2.5 rounded-2xl text-xs font-bold bg-white/15 hover:bg-white/25 active:scale-95 transition-all backdrop-blur-md border border-white/30 text-white flex items-center gap-2.5 shadow-lg hover:shadow-white/10 group cursor-pointer"
-                title="Launch full AI audit with Sara"
-              >
-                <div className="w-6 h-6 rounded-lg bg-amber-400/20 flex items-center justify-center border border-amber-300/40">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-300 group-hover:rotate-12 transition-transform" />
-                </div>
-                <span>Department AI Audit</span>
-                <ArrowUpRight className="w-3.5 h-3.5 opacity-70 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-              </button>
-
-              {/* Export Executive Census */}
-              <button
-                onClick={handleExportCensus}
-                className="px-4 py-2.5 rounded-2xl text-xs font-semibold bg-white/10 hover:bg-white/20 active:scale-95 transition-all backdrop-blur-md border border-white/20 text-white flex items-center gap-2.5 shadow-sm cursor-pointer"
-                title="Export formatted executive census dossier"
-              >
-                <Download className="w-4 h-4 text-white/80" />
-                <span>Export Census Dossier</span>
-              </button>
-
-              {/* Print Overview */}
-              <button
-                onClick={() => window.print()}
-                className="px-4 py-2 rounded-2xl text-xs font-medium bg-white/5 hover:bg-white/15 active:scale-95 transition-all backdrop-blur-md border border-white/15 text-white/90 flex items-center gap-2 cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5 text-white/70" />
-                <span>Print Overview</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Bottom Row: 6-Metric Executive HUD Pods */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-2">
-            {/* HUD Pod 1: Scholars */}
-            <div className="p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center flex flex-col justify-between hover:bg-white/15 transition-colors">
-              <div>
-                <span className="text-[11px] uppercase tracking-wider text-white/70 font-bold block">Scholars</span>
-                <span className="text-2xl font-black font-mono mt-0.5 block">{dept.stats.students}</span>
-              </div>
-              <div className="mt-2 flex items-center justify-center gap-1 text-[10px] text-white/95 font-semibold">
-                <span
-                  onClick={() => { setActiveTab('students'); setSelectedGender('Male'); }}
-                  className="bg-blue-500/40 hover:bg-blue-500/60 px-1.5 py-0.5 rounded-md border border-blue-400/30 cursor-pointer transition-colors"
-                  title="Filter male scholars"
-                >
-                  ♂ {dept.demographics.students.male}
-                </span>
-                <span
-                  onClick={() => { setActiveTab('students'); setSelectedGender('Female'); }}
-                  className="bg-rose-500/40 hover:bg-rose-500/60 px-1.5 py-0.5 rounded-md border border-rose-400/30 cursor-pointer transition-colors"
-                  title="Filter female scholars"
-                >
-                  ♀ {dept.demographics.students.female}
-                </span>
-              </div>
-            </div>
-
-            {/* HUD Pod 2: Faculty */}
-            <div className="p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center flex flex-col justify-between hover:bg-white/15 transition-colors">
-              <div>
-                <span className="text-[11px] uppercase tracking-wider text-white/70 font-bold block">Teaching Cadre</span>
-                <span className="text-2xl font-black font-mono mt-0.5 block">{dept.stats.faculty}</span>
-              </div>
-              <div className="mt-2 flex items-center justify-center gap-1 text-[10px] text-white/95 font-semibold">
-                <span className="bg-white/20 px-1.5 py-0.5 rounded-md border border-white/20">
-                  {dept.stats.ratio} Ratio
-                </span>
-              </div>
-            </div>
-
-            {/* HUD Pod 3: Term Pass Rate */}
-            <div className="p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center flex flex-col justify-between hover:bg-white/15 transition-colors">
-              <div>
-                <span className="text-[11px] uppercase tracking-wider text-white/70 font-bold block">Term Pass Rate</span>
-                <span className="text-2xl font-black font-mono text-emerald-300 mt-0.5 block">{dept.stats.passRate}</span>
-              </div>
-              <div className="mt-2 text-[10px] text-emerald-200 font-semibold">
-                Tier-1 Benchmark
-              </div>
-            </div>
-
-            {/* HUD Pod 4: Statutory Attendance */}
-            <div className="p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center flex flex-col justify-between hover:bg-white/15 transition-colors">
-              <div>
-                <span className="text-[11px] uppercase tracking-wider text-white/70 font-bold block">Attendance Avg</span>
-                <span className="text-2xl font-black font-mono mt-0.5 block">{dept.stats.attendance}</span>
-              </div>
-              <div className="mt-2 text-[10px] text-emerald-300 font-semibold flex items-center justify-center gap-1">
-                <CheckCircle2 className="w-3 h-3 text-emerald-300" />
-                <span>Safe (&gt;75%)</span>
-              </div>
-            </div>
-
-            {/* HUD Pod 5: Placements */}
-            <div className="p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center flex flex-col justify-between hover:bg-white/15 transition-colors">
-              <div>
-                <span className="text-[11px] uppercase tracking-wider text-white/70 font-bold block">Median Placement</span>
-                <span className="text-2xl font-black font-mono text-amber-200 mt-0.5 block">{advancedMetrics.placement.medianCtc}</span>
-              </div>
-              <div className="mt-2 text-[10px] text-white/90 font-semibold">
-                {advancedMetrics.placement.rate} Placed
-              </div>
-            </div>
-
-            {/* HUD Pod 6: Research Grants */}
-            <div className="p-3.5 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 text-center flex flex-col justify-between hover:bg-white/15 transition-colors">
-              <div>
-                <span className="text-[11px] uppercase tracking-wider text-white/70 font-bold block">Sponsored R&D</span>
-                <span className="text-2xl font-black font-mono text-sky-200 mt-0.5 block">{advancedMetrics.research.fundedGrants}</span>
-              </div>
-              <div className="mt-2 text-[10px] text-white/90 font-semibold">
-                {advancedMetrics.research.patents} Patents Granted
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ===================================================================== */}
-      {/* 3. 4-PILLAR ACADEMIC HEALTH & DEPARTMENT PERFORMANCE RADAR             */}
-      {/* ===================================================================== */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      {/* Department Leadership & Outcomes Summary */}
+      <Card>
+        <CardHeader>
           <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <span className="w-8 h-8 rounded-xl bg-gradient-to-tr from-brand-600 via-indigo-600 to-teal-500 text-white flex items-center justify-center text-sm font-bold shadow-sm">
-                <BarChart3 className="w-4 h-4" />
-              </span>
-              Academic Health & Department Performance Radar
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Autonomous continuous evaluation covering career placements, sponsored R&D, continuous internal assessments (CIA), and statutory compliance
-            </p>
+            <CardTitle>Department Administration &amp; Outcomes</CardTitle>
+            <CardDescription>{dept.description}</CardDescription>
           </div>
-          <Badge variant="brand" dot size="sm">
-            Autonomous Cycle 2026-27
-          </Badge>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Pillar 1: Placements & Corporate Outreach */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between space-y-3">
-            <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 to-teal-500 absolute top-0 left-0" />
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
-                  <Briefcase className="w-4 h-4" />
-                </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-mono">
-                  {advancedMetrics.placement.rate} Rate
-                </span>
-              </div>
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Career Placements</h3>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-2xl font-black font-mono text-slate-900 dark:text-slate-100">
-                    {advancedMetrics.placement.medianCtc}
-                  </span>
-                  <span className="text-[11px] text-slate-500">Median</span>
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Peak Package: <strong className="text-emerald-600 dark:text-emerald-400 font-mono">{advancedMetrics.placement.highestCtc}</strong> &bull; {advancedMetrics.placement.offersCount} Offers
-                </p>
-              </div>
-
-              {/* Recruiter Chips */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Top Recruiters</span>
-                <div className="flex flex-wrap gap-1">
-                  {advancedMetrics.placement.topRecruiters.slice(0, 4).map((r) => (
-                    <span key={r} className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                      {r}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="text-[10px] text-slate-400 italic">
-              {advancedMetrics.placement.ppoCount} Pre-Placement Offers (PPO)
-            </div>
-          </div>
-
-          {/* Pillar 2: Research & Intellectual Property */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between space-y-3">
-            <div className="h-1.5 w-full bg-gradient-to-r from-violet-500 to-purple-500 absolute top-0 left-0" />
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
-                  <Award className="w-4 h-4" />
-                </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-300 font-mono">
-                  {advancedMetrics.research.patents} Patents
-                </span>
-              </div>
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Research & Innovation</h3>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-2xl font-black font-mono text-slate-900 dark:text-slate-100">
-                    {advancedMetrics.research.fundedGrants}
-                  </span>
-                  <span className="text-[11px] text-slate-500">Funded</span>
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  <strong className="text-purple-600 dark:text-purple-400 font-mono">{advancedMetrics.research.papers}</strong> Scopus/IEEE Papers &bull; {advancedMetrics.research.citations}+ Citations
-                </p>
-              </div>
-
-              {/* Research Thrust Areas */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Thrust Areas</span>
-                <div className="flex flex-wrap gap-1">
-                  {advancedMetrics.research.thrustAreas.slice(0, 2).map((t) => (
-                    <span key={t} className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-purple-50 dark:bg-purple-950/30 text-purple-700 dark:text-purple-300 border border-purple-200/50 dark:border-purple-800/40 truncate max-w-full">
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <div className="text-[10px] text-slate-400 italic">
-              {advancedMetrics.research.grantAgency}
-            </div>
-          </div>
-
-          {/* Pillar 3: Academic Excellence & Assessment Rigor */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between space-y-3">
-            <div className="h-1.5 w-full bg-gradient-to-r from-amber-500 to-orange-500 absolute top-0 left-0" />
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold">
-                  <GraduationCap className="w-4 h-4" />
-                </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-mono">
-                  {advancedMetrics.academicExcellence.ciaAssessmentRate} CIA
-                </span>
-              </div>
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Academic Rigor & Honors</h3>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-2xl font-black font-mono text-slate-900 dark:text-slate-100">
-                    {advancedMetrics.academicExcellence.deansListCount}
-                  </span>
-                  <span className="text-[11px] text-slate-500">Dean's List (GPA &gt; 8.5)</span>
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Remedial Clinics: <strong className="text-amber-600 dark:text-amber-400 font-mono">{advancedMetrics.academicExcellence.remedialClinics}</strong> Active Tutorial Cohorts
-                </p>
-              </div>
-
-              {/* Assessment Progress */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-                <div className="flex justify-between text-[10px] font-semibold">
-                  <span className="text-slate-400">Continuous Assessment Rate:</span>
-                  <span className="text-amber-600 dark:text-amber-400 font-mono">{advancedMetrics.academicExcellence.ciaAssessmentRate}</span>
-                </div>
-                <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5">
-                  <div
-                    style={{ width: advancedMetrics.academicExcellence.ciaAssessmentRate }}
-                    className="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full"
-                  />
-                </div>
-              </div>
-            </div>
-            <div className="text-[10px] text-slate-400 italic">
-              Autonomous Continuous Evaluation (CBCS)
-            </div>
-          </div>
-
-          {/* Pillar 4: Statutory Compliance & UGC Condonation */}
-          <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden flex flex-col justify-between space-y-3">
-            <div className="h-1.5 w-full bg-gradient-to-r from-sky-500 to-cyan-500 absolute top-0 left-0" />
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold">
-                  <ShieldCheck className="w-4 h-4" />
-                </div>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 dark:bg-sky-950/60 text-sky-800 dark:text-sky-300 font-mono">
-                  {dept.stats.atRisk} At-Risk
-                </span>
-              </div>
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Statutory Compliance</h3>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <span className="text-2xl font-black font-mono text-slate-900 dark:text-slate-100">
-                    {advancedMetrics.academicExcellence.statutorySafePct}
-                  </span>
-                  <span className="text-[11px] text-slate-500">Compliant</span>
-                </div>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Condonation Window: <strong className="text-sky-600 dark:text-sky-400 font-mono">{advancedMetrics.academicExcellence.condonationQueue}</strong> (§ 4.2 UGC Norms)
-                </p>
-              </div>
-
-              {/* 1-Click At-Risk Filter Button */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  onClick={() => {
-                    setActiveTab('students');
-                    setAtRiskOnly(!atRiskOnly);
-                  }}
-                  className={cn(
-                    "w-full py-1.5 px-2.5 rounded-xl text-xs font-semibold flex items-center justify-between transition-colors",
-                    atRiskOnly
-                      ? "bg-rose-500 text-white"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-750"
-                  )}
-                >
-                  <span>{atRiskOnly ? 'Showing At-Risk Scholars' : 'Filter At-Risk Scholars'}</span>
-                  <span className="font-mono font-bold text-[10px] bg-black/10 dark:bg-white/10 px-1.5 py-0.2 rounded">
-                    {dept.stats.atRisk}
-                  </span>
-                </button>
-              </div>
-            </div>
-            <div className="text-[10px] text-slate-400 italic">
-              {advancedMetrics.accreditations.nba}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ===================================================================== */}
-      {/* 4. DEMOGRAPHICS & GENDER REPRESENTATION COMMAND CENTER                 */}
-      {/* ===================================================================== */}
-      <div className="space-y-4">
-        {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <span className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-rose-500 text-white flex items-center justify-center text-sm font-bold shadow-sm">
-                <Users className="w-4 h-4" />
-              </span>
-              Department Demographics & Gender Representation
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Live demographic census tracking male & female representation across enrolled scholars and teaching faculty
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 shadow-xs">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              Inclusivity Score: {dept.demographics.parityScore}
-            </span>
-            <Badge variant="brand" size="sm">
-              {dept.demographics.students.total + dept.demographics.faculty.total} Total Members
-            </Badge>
-          </div>
-        </div>
-
-        {/* 2-Column Demographics Cards */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* Card 1: Student Demographics */}
-          <Card className="border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden bg-white dark:bg-slate-900">
-            <div className="h-1.5 w-full bg-gradient-to-r from-blue-500 via-indigo-500 to-rose-500 absolute top-0 left-0" />
-            <CardHeader className="pb-3 pt-5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold border border-blue-500/20">
-                    <GraduationCap className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <span>Students Gender Distribution</span>
-                    </CardTitle>
-                    <CardDescription className="text-xs">
-                      Enrolled undergraduate & postgraduate scholars
-                    </CardDescription>
-                  </div>
-                </div>
-                <Badge variant="blue" size="sm">
-                  {dept.demographics.students.total} Scholars
-                </Badge>
-              </div>
-            </CardHeader>
-
-            <CardContent className="space-y-4 pt-1">
-              {/* Dual Metric Counters (Click to filter roster) */}
-              <div className="grid grid-cols-2 gap-3.5">
-                {/* Male Students */}
-                <div
-                  onClick={() => {
-                    setActiveTab('students');
-                    setSelectedGender(selectedGender === 'Male' ? 'ALL' : 'Male');
-                  }}
-                  className={cn(
-                    "p-4 rounded-2xl border transition-all cursor-pointer group",
-                    selectedGender === 'Male'
-                      ? "bg-blue-500/15 border-blue-500 ring-2 ring-blue-500/30 shadow-sm"
-                      : "bg-blue-50/60 dark:bg-blue-950/20 border-blue-100 dark:border-blue-900/40 hover:border-blue-300 dark:hover:border-blue-700"
-                  )}
-                  title="Click to filter student roster to Male only"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
-                      <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold shadow-xs">
-                        ♂
-                      </span>
-                      Male Scholars
-                    </span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-blue-200/70 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200 font-mono">
-                      {dept.demographics.students.malePct}%
-                    </span>
-                  </div>
-                  <div className="mt-2.5 flex items-baseline justify-between">
-                    <span className="text-3xl font-black font-mono text-blue-900 dark:text-blue-100 tracking-tight">
-                      {dept.demographics.students.male}
-                    </span>
-                    <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 group-hover:underline">
-                      Filter Roster →
-                    </span>
-                  </div>
-                  <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    Active in degree program
-                  </div>
-                </div>
-
-                {/* Female Students */}
-                <div
-                  onClick={() => {
-                    setActiveTab('students');
-                    setSelectedGender(selectedGender === 'Female' ? 'ALL' : 'Female');
-                  }}
-                  className={cn(
-                    "p-4 rounded-2xl border transition-all cursor-pointer group",
-                    selectedGender === 'Female'
-                      ? "bg-rose-500/15 border-rose-500 ring-2 ring-rose-500/30 shadow-sm"
-                      : "bg-rose-50/60 dark:bg-rose-950/20 border-rose-100 dark:border-rose-900/40 hover:border-rose-300 dark:hover:border-rose-700"
-                  )}
-                  title="Click to filter student roster to Female only"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
-                      <span className="w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center text-xs font-bold shadow-xs">
-                        ♀
-                      </span>
-                      Female Scholars
-                    </span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-200/70 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200 font-mono">
-                      {dept.demographics.students.femalePct}%
-                    </span>
-                  </div>
-                  <div className="mt-2.5 flex items-baseline justify-between">
-                    <span className="text-3xl font-black font-mono text-rose-900 dark:text-rose-100 tracking-tight">
-                      {dept.demographics.students.female}
-                    </span>
-                    <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400 group-hover:underline">
-                      Filter Roster →
-                    </span>
-                  </div>
-                  <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    Active in degree program
-                  </div>
-                </div>
-              </div>
-
-              {/* Segmented Distribution Bar */}
-              <div className="space-y-1.5">
-                <div className="flex justify-between text-xs font-medium">
-                  <span className="text-blue-600 dark:text-blue-400 flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-blue-600" />
-                    <strong>Male:</strong> {dept.demographics.students.male} ({dept.demographics.students.malePct}%)
-                  </span>
-                  <span className="text-rose-600 dark:text-rose-400 flex items-center gap-1">
-                    <strong>Female:</strong> {dept.demographics.students.female} ({dept.demographics.students.femalePct}%)
-                    <span className="w-2 h-2 rounded-full bg-rose-600" />
-                  </span>
-                </div>
-
-                <div className="h-4 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex p-0.5 shadow-inner">
-                  <div
-                    style={{ width: `${dept.demographics.students.malePct}%` }}
-                    className="h-full bg-gradient-to-r from-blue-600 to-indigo-500 rounded-l-full transition-all duration-500"
-                  />
-                  <div
-                    style={{ width: `${dept.demographics.students.femalePct}%` }}
-                    className="h-full bg-gradient-to-r from-pink-500 to-rose-600 rounded-r-full transition-all duration-500"
-                  />
-                </div>
-              </div>
-
-              {/* Year Progression Mini Bars */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Cohort Progression by Year</span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-                  {Object.entries(dept.demographics.students.byYear).map(([yr, ydata]) => (
-                    <div key={yr} className="p-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800">
-                      <span className="font-semibold text-slate-700 dark:text-slate-300 block">{yr}</span>
-                      <div className="flex items-center justify-between text-[10px] text-slate-500 mt-1 font-mono">
-                        <span className="text-blue-600 dark:text-blue-400">♂ {ydata.male}</span>
-                        <span className="text-rose-600 dark:text-rose-400">♀ {ydata.female}</span>
-                      </div>
-                      <div className="h-1.5 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden flex mt-1">
-                        <div style={{ width: `${(ydata.male / ydata.total) * 100}%` }} className="bg-blue-500" />
-                        <div style={{ width: `${(ydata.female / ydata.total) * 100}%` }} className="bg-rose-500" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Student Ratio Footer */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-slate-500">Gender Ratio:</span>
-                  <span className="font-mono font-bold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
-                    {dept.demographics.students.ratio} (M : F)
-                  </span>
-                </div>
-                <div className="flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Statutory Balanced</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Card 2: Faculty Demographics */}
-          <Card className="border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden bg-white dark:bg-slate-900">
-            <div className="h-1.5 w-full bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 absolute top-0 left-0" />
-            <CardHeader className="pb-3 pt-5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold border border-purple-500/20">
-                    <Users className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <span>Faculty Gender Distribution</span>
-                    </CardTitle>
-                    <CardDescription className="text-xs">
-                      Teaching professors, associate & assistant cadre
-                    </CardDescription>
-                  </div>
-                </div>
-                <Badge variant="purple" size="sm">
-                  {dept.demographics.faculty.total} Faculty
-                </Badge>
-              </div>
-            </CardHeader>
-
-            <CardContent className="space-y-4 pt-1">
-              {/* Dual Metric Counters */}
-              <div className="grid grid-cols-2 gap-3.5">
-                {/* Male Faculty */}
-                <div
-                  onClick={() => {
-                    setActiveTab('faculty');
-                    setSelectedFacultyGender(selectedFacultyGender === 'Male' ? 'ALL' : 'Male');
-                  }}
-                  className={cn(
-                    "p-4 rounded-2xl border transition-all cursor-pointer group",
-                    selectedFacultyGender === 'Male'
-                      ? "bg-indigo-500/15 border-indigo-500 ring-2 ring-indigo-500/30 shadow-sm"
-                      : "bg-indigo-50/60 dark:bg-indigo-950/20 border-indigo-100 dark:border-indigo-900/40 hover:border-indigo-300 dark:hover:border-indigo-700"
-                  )}
-                  title="Click to view Male faculty in directory"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300 flex items-center gap-1.5">
-                      <span className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs font-bold shadow-xs">
-                        ♂
-                      </span>
-                      Male Faculty
-                    </span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-200/70 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 font-mono">
-                      {dept.demographics.faculty.malePct}%
-                    </span>
-                  </div>
-                  <div className="mt-2.5 flex items-baseline justify-between">
-                    <span className="text-3xl font-black font-mono text-indigo-900 dark:text-indigo-100 tracking-tight">
-                      {dept.demographics.faculty.male}
-                    </span>
-                    <span className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 group-hover:underline">
-                      Directory →
-                    </span>
-                  </div>
-                  <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    Ph.D. / M.Tech qualified
-                  </div>
-                </div>
-
-                {/* Female Faculty */}
-                <div
-                  onClick={() => {
-                    setActiveTab('faculty');
-                    setSelectedFacultyGender(selectedFacultyGender === 'Female' ? 'ALL' : 'Female');
-                  }}
-                  className={cn(
-                    "p-4 rounded-2xl border transition-all cursor-pointer group",
-                    selectedFacultyGender === 'Female'
-                      ? "bg-fuchsia-500/15 border-fuchsia-500 ring-2 ring-fuchsia-500/30 shadow-sm"
-                      : "bg-fuchsia-50/60 dark:bg-fuchsia-950/20 border-fuchsia-100 dark:border-fuchsia-900/40 hover:border-fuchsia-300 dark:hover:border-fuchsia-700"
-                  )}
-                  title="Click to view Female faculty in directory"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-fuchsia-700 dark:text-fuchsia-300 flex items-center gap-1.5">
-                      <span className="w-5 h-5 rounded-full bg-fuchsia-600 text-white flex items-center justify-center text-xs font-bold shadow-xs">
-                        ♀
-                      </span>
-                      Female Faculty
-                    </span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-fuchsia-200/70 dark:bg-fuchsia-900/60 text-fuchsia-800 dark:text-fuchsia-200 font-mono">
-                      {dept.demographics.faculty.femalePct}%
-                    </span>
-                  </div>
-                  <div className="mt-2.5 flex items-baseline justify-between">
-                    <span className="text-3xl font-black font-mono text-fuchsia-900 dark:text-fuchsia-100 tracking-tight">
-                      {dept.demographics.faculty.female}
-                    </span>
-                    <span className="text-[11px] font-semibold text-fuchsia-600 dark:text-fuchsia-400 group-hover:underline">
-                      Directory →
-                    </span>
-                  </div>
-                  <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    Ph.D. / M.Tech qualified
-                  </div>
-                </div>
-              </div>
-
-              {/* Segmented Distribution Bar */}
-              <div className="space-y-1.5">
-                <div className="flex justify-between text-xs font-medium">
-                  <span className="text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-indigo-600" />
-                    <strong>Male:</strong> {dept.demographics.faculty.male} ({dept.demographics.faculty.malePct}%)
-                  </span>
-                  <span className="text-fuchsia-600 dark:text-fuchsia-400 flex items-center gap-1">
-                    <strong>Female:</strong> {dept.demographics.faculty.female} ({dept.demographics.faculty.femalePct}%)
-                    <span className="w-2 h-2 rounded-full bg-fuchsia-600" />
-                  </span>
-                </div>
-
-                <div className="h-4 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex p-0.5 shadow-inner">
-                  <div
-                    style={{ width: `${dept.demographics.faculty.malePct}%` }}
-                    className="h-full bg-gradient-to-r from-indigo-600 to-purple-500 rounded-l-full transition-all duration-500"
-                  />
-                  <div
-                    style={{ width: `${dept.demographics.faculty.femalePct}%` }}
-                    className="h-full bg-gradient-to-r from-fuchsia-500 to-pink-600 rounded-r-full transition-all duration-500"
-                  />
-                </div>
-              </div>
-
-              {/* Rank Progression Breakdown */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">Faculty Cadre by Rank</span>
-                <div className="grid grid-cols-3 gap-2 text-[11px]">
-                  <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800">
-                    <span className="font-semibold text-slate-700 dark:text-slate-300 block truncate">Professors</span>
-                    <div className="flex items-center justify-between text-[10px] text-slate-500 mt-1 font-mono">
-                      <span className="text-indigo-600 dark:text-indigo-400">♂ {dept.demographics.faculty.byRank.professors.male}</span>
-                      <span className="text-fuchsia-600 dark:text-fuchsia-400">♀ {dept.demographics.faculty.byRank.professors.female}</span>
-                    </div>
-                  </div>
-                  <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800">
-                    <span className="font-semibold text-slate-700 dark:text-slate-300 block truncate">Assoc. Prof</span>
-                    <div className="flex items-center justify-between text-[10px] text-slate-500 mt-1 font-mono">
-                      <span className="text-indigo-600 dark:text-indigo-400">♂ {dept.demographics.faculty.byRank.associateProfessors.male}</span>
-                      <span className="text-fuchsia-600 dark:text-fuchsia-400">♀ {dept.demographics.faculty.byRank.associateProfessors.female}</span>
-                    </div>
-                  </div>
-                  <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800">
-                    <span className="font-semibold text-slate-700 dark:text-slate-300 block truncate">Asst. Prof</span>
-                    <div className="flex items-center justify-between text-[10px] text-slate-500 mt-1 font-mono">
-                      <span className="text-indigo-600 dark:text-indigo-400">♂ {dept.demographics.faculty.byRank.assistantProfessors.male}</span>
-                      <span className="text-fuchsia-600 dark:text-fuchsia-400">♀ {dept.demographics.faculty.byRank.assistantProfessors.female}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Faculty Ratio Footer */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-600 dark:text-slate-400">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-slate-500">Gender Ratio:</span>
-                  <span className="font-mono font-bold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
-                    {dept.demographics.faculty.ratio} (M : F)
-                  </span>
-                </div>
-                <div className="flex items-center gap-1 text-[11px] text-brand-600 dark:text-brand-400 font-semibold">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Equal Opportunity Cadre</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Combined Institutional Inclusivity Strip */}
-        <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-50 via-white to-slate-50 dark:from-slate-900 dark:via-slate-850 dark:to-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center shrink-0 border border-brand-500/20">
-              <Award className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-bold text-slate-900 dark:text-slate-100 block">
-                Institutional Diversity & Parity Classification
-              </span>
-              <span className="text-slate-500 dark:text-slate-400">
-                {dept.demographics.inclusivityTier}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 text-xs">
-            <div className="bg-white dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
-              <span className="text-slate-400 block text-[10px] uppercase font-bold tracking-wider">Total Community</span>
-              <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
-                {dept.demographics.students.total + dept.demographics.faculty.total} Members
-              </span>
-            </div>
-            <div className="bg-blue-50/60 dark:bg-blue-950/30 px-3 py-1.5 rounded-xl border border-blue-200/50 dark:border-blue-800/40">
-              <span className="text-blue-500 dark:text-blue-400 block text-[10px] uppercase font-bold tracking-wider">Total Male</span>
-              <span className="font-mono font-bold text-blue-700 dark:text-blue-300">
-                {dept.demographics.students.male + dept.demographics.faculty.male} (
-                {(
-                  ((dept.demographics.students.male + dept.demographics.faculty.male) /
-                    (dept.demographics.students.total + dept.demographics.faculty.total)) *
-                  100
-                ).toFixed(1)}
-                %)
-              </span>
-            </div>
-            <div className="bg-rose-50/60 dark:bg-rose-950/30 px-3 py-1.5 rounded-xl border border-rose-200/50 dark:border-rose-800/40">
-              <span className="text-rose-500 dark:text-rose-400 block text-[10px] uppercase font-bold tracking-wider">Total Female</span>
-              <span className="font-mono font-bold text-rose-700 dark:text-rose-300">
-                {dept.demographics.students.female + dept.demographics.faculty.female} (
-                {(
-                  ((dept.demographics.students.female + dept.demographics.faculty.female) /
-                    (dept.demographics.students.total + dept.demographics.faculty.total)) *
-                  100
-                ).toFixed(1)}
-                %)
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ===================================================================== */}
-      {/* 5. EXECUTIVE HOD LEADERSHIP SPOTLIGHT ("The Executive Anchor")        */}
-      {/* ===================================================================== */}
-      <Card className="border-slate-200 dark:border-slate-800 shadow-md relative overflow-hidden bg-white dark:bg-slate-900">
-        <div className="h-1.5 w-full bg-gradient-to-r from-brand-500 via-indigo-500 to-purple-500 absolute top-0 left-0" />
-        <CardHeader className="bg-slate-50/70 dark:bg-slate-850/70 border-b border-slate-100 dark:border-slate-800 pt-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center font-bold">
-                <Award className="w-4 h-4" />
-              </div>
-              <div>
-                <CardTitle>Head of Department (HOD) Leadership Spotlight</CardTitle>
-                <CardDescription>Academic chair and institutional administrative authority</CardDescription>
-              </div>
-            </div>
-            <Badge variant="brand" dot>Executive Leadership</Badge>
-          </div>
+          <Badge variant="brand" size="xs">Est. {dept.established}</Badge>
         </CardHeader>
-        <CardContent className="p-6">
-          <div className="flex flex-col md:flex-row gap-6 items-start">
-            {/* HOD Avatar with Metallic Ring & Status Beacon */}
-            <div className="relative shrink-0">
-              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-brand-600 to-indigo-700 text-white flex items-center justify-center text-2xl font-black shadow-lg border-2 border-white dark:border-slate-800 ring-4 ring-brand-500/20">
-                {dept.hod.initials}
-              </div>
-              <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-white dark:border-slate-900 flex items-center justify-center" title="Academic Chair Available">
-                <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
-              </div>
-            </div>
-
-            {/* HOD Details */}
-            <div className="space-y-4 flex-1">
-              <div>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                    {dept.hod.name}
-                  </h3>
-                  <Badge variant="teal" size="sm">Doctorate</Badge>
-                  <Badge variant="outline" size="sm" className="font-mono">{advancedMetrics.accreditations.statutoryCode}</Badge>
-                </div>
-                <p className="text-xs font-semibold text-brand-600 dark:text-brand-400 mt-0.5">
-                  {dept.hod.designation} &bull; <span className="text-slate-500 dark:text-slate-400 font-normal">{dept.hod.almaMater}</span>
-                </p>
-                <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
-                  <strong>Specialization:</strong> {dept.hod.specialization}
-                </p>
-              </div>
-
-              {/* HOD Quote / Vision Statement with Left Accent Bar */}
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-850/80 border-l-4 border-brand-500 border border-slate-200/60 dark:border-slate-800 text-xs italic text-slate-700 dark:text-slate-300 leading-relaxed">
-                "{dept.hod.quote}"
-              </div>
-
-              {/* Contact Coordinates Strip with Copy Support */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
-                <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-850 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
-                  <MapPin className="w-4 h-4 text-brand-500 shrink-0" />
-                  <span className="truncate">{dept.hod.office}</span>
-                </div>
-
-                <div className="flex items-center justify-between text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-850 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Mail className="w-4 h-4 text-brand-500 shrink-0" />
-                    <a href={`mailto:${dept.hod.email}`} className="text-brand-600 dark:text-brand-400 hover:underline truncate">
-                      {dept.hod.email}
-                    </a>
-                  </div>
-                  <button
-                    onClick={() => handleCopy(dept.hod.email, 'HOD Email', 'hod-email')}
-                    className="p-1 text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 transition-colors shrink-0"
-                    title="Copy email address"
-                  >
-                    {copiedKey === 'hod-email' ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-850 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
-                  <Clock className="w-4 h-4 text-brand-500 shrink-0" />
-                  <span className="truncate">{dept.hod.consultationHours}</span>
-                </div>
-              </div>
-            </div>
+        <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+          <div>
+            <span className="text-[11px] uppercase tracking-wider text-slate-400 font-medium block">Head of Department</span>
+            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 block mt-0.5">{dept.hod.name}</span>
+            <span className="text-slate-500">{dept.hod.almaMater}</span>
+          </div>
+          <div>
+            <span className="text-[11px] uppercase tracking-wider text-slate-400 font-medium block">Office &amp; Hours</span>
+            <span className="text-sm font-medium text-slate-900 dark:text-slate-100 block mt-0.5">{dept.hod.office}</span>
+            <span className="text-slate-500">{dept.hod.consultationHours}</span>
+          </div>
+          <div>
+            <span className="text-[11px] uppercase tracking-wider text-slate-400 font-medium block">Contact</span>
+            <button
+              type="button"
+              onClick={() => handleCopy(dept.hod.email, 'HOD Email', 'hod-email')}
+              className="text-sm font-mono text-brand-600 dark:text-brand-400 hover:underline inline-flex items-center gap-1 mt-0.5"
+            >
+              {dept.hod.email}
+              {copiedKey === 'hod-email' ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+            </button>
+            <span className="text-slate-500 font-mono block">{dept.hod.phone}</span>
+          </div>
+          <div>
+            <span className="text-[11px] uppercase tracking-wider text-slate-400 font-medium block">Placements &amp; R&amp;D</span>
+            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100 block mt-0.5">
+              {advancedMetrics.placement.medianCtc} Median CTC
+            </span>
+            <span className="text-slate-500">{advancedMetrics.research.papers} Papers &bull; {advancedMetrics.research.patents} Patents</span>
           </div>
         </CardContent>
       </Card>
+
 
       {/* ===================================================================== */}
       {/* 6. 3-TAB DEEP-DIVE WORKSPACE: Students | Faculty | Laboratories        */}

@@ -1,0 +1,4 @@
+elective_group_id,department_code,scheme_id,semester_number,group_name,elective_options_listed,min_select_count,required_credits,verification_status,source_id,notes
+ELG-DME24-S5,DME,SCH-2024,5,Elective Theory - I,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,PARTIALLY VERIFIED,SRC-PSG-DME24,Slot confirmed in DME 2024 Scheme Sem 5; option list requires official PDF.
+ELG-DME24-S6,DME,SCH-2024,6,Elective Theory - II,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,PARTIALLY VERIFIED,SRC-PSG-DME24,Slot confirmed in DME 2024 Scheme Sem 6; option list requires official PDF.
+ELG-DIT24-S6,DIT,SCH-2024,6,Professional Elective (incl. Advanced Database Management Systems),Advanced Database Management Systems (others NOT PUBLISHED),NOT PUBLISHED,NOT PUBLISHED,PARTIALLY VERIFIED,SRC-PSG-DIT,Full elective pool requires official PDF.

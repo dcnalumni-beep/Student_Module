@@ -1,0 +1,4 @@
+subject_id,department_code,scheme_id,semester_number,weekly_lecture_hrs,weekly_tutorial_hrs,weekly_practical_hrs,total_contact_hrs,credits,credit_verification_status,source_id,notes
+SUB-ALL,ALL,SCH-2018,ALL,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,NOT VERIFIED,SRC-PSG-INTRANET,Exact credit values & L-T-P hours are NOT publicly published; hosted behind intranet.psgpolytech / ecampus.psgpolytech.ac.in.
+SUB-ALL,ALL,SCH-2021,ALL,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,NOT VERIFIED,SRC-PSG-INTRANET,Exact credit values & L-T-P hours require official 2021 Scheme syllabus PDF from CoE / college intranet.
+SUB-ALL,ALL,SCH-2024,ALL,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,NOT PUBLISHED,NOT VERIFIED,SRC-PSG-INTRANET,Exact credit values & L-T-P hours require official 2024 Scheme syllabus PDF from CoE / college intranet.

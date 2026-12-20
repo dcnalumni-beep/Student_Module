@@ -69,11 +69,17 @@ const linkParentSchema = z.object({
   emergencyPriority: z.number().int().min(1).max(5).default(1)
 });
 
+const extractStudentRecordSchema = z.object({
+  imageDataUrl: z.string().trim().min(50, 'Valid image data URL is required.').max(12_000_000, 'Image payload is too large.'),
+  mimeType: z.enum(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']).default('image/png')
+});
+
 module.exports = {
   createStudentSchema,
   updateStudentSchema,
   updateStudentStatusSchema,
   enrollTermSchema,
-  linkParentSchema
+  linkParentSchema,
+  extractStudentRecordSchema
 };
 

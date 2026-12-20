@@ -9,6 +9,8 @@ import { DepartmentDetailPage } from '../features/departments/DepartmentDetailPa
 import { ReportsDashboard } from '../features/reports/ReportsDashboard';
 import { AIAssistantPage } from '../features/ai/AIAssistantPage';
 import { StudentsPage } from '../features/students/StudentsPage';
+import { StudentProfilePage } from '../features/students/StudentProfilePage';
+import { RecycleBinPage } from '../features/students/RecycleBinPage';
 import { FeesPage } from '../features/fees/FeesPage';
 import { CurriculumPage } from '../features/curriculum/CurriculumPage';
 import { TimetablePage } from '../features/timetable/TimetablePage';
@@ -49,15 +51,21 @@ export function AppRoutes() {
         <Route path="/reports" element={<ReportsDashboard />} />
         <Route path="/ai-assistant" element={<AIAssistantPage />} />
         <Route path="/students" element={<StudentsPage />} />
+        <Route path="/students/:studentId" element={<StudentProfilePage />} />
+        <Route path="/recycle-bin" element={<RecycleBinPage />} />
         <Route path="/fees" element={<FeesPage />} />
         <Route path="/subjects" element={<CurriculumPage />} />
+        <Route path="/academic-calendar" element={<GenericModulePage moduleKey="academic-calendar" />} />
         <Route path="/timetable" element={<TimetablePage />} />
         <Route path="/attendance" element={<AttendancePage />} />
         <Route path="/examinations" element={<ExaminationsPage />} />
+        <Route path="/results" element={<GenericModulePage moduleKey="results" />} />
         <Route path="/assignments" element={<AssignmentsPage />} />
         <Route path="/faculty" element={<FacultyPage />} />
         <Route path="/library" element={<GenericModulePage moduleKey="library" />} />
         <Route path="/notifications" element={<GenericModulePage moduleKey="notifications" />} />
+        <Route path="/users" element={<GenericModulePage moduleKey="users" />} />
+        <Route path="/settings" element={<GenericModulePage moduleKey="settings" />} />
         <Route path="/audit-logs" element={<GenericModulePage moduleKey="audit-logs" />} />
         <Route path="/profile" element={<GenericModulePage moduleKey="profile" />} />
       </Route>

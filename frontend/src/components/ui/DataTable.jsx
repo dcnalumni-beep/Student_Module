@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -75,6 +75,12 @@ export function DataTable({
 
   // Pagination Math
   const totalPages = Math.ceil(processedData.length / rowsPerPage) || 1;
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(1);
+    }
+  }, [currentPage, totalPages]);
+
   const paginatedData = useMemo(() => {
     const start = (currentPage - 1) * rowsPerPage;
     return processedData.slice(start, start + rowsPerPage);
@@ -86,7 +92,7 @@ export function DataTable({
       {searchable && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="relative w-full sm:w-80">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
             <input
               type="text"
               placeholder={searchPlaceholder}
@@ -95,11 +101,11 @@ export function DataTable({
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/80 pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 transition-colors"
+              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-4 py-2 text-sm sm:text-base text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition-colors"
             />
           </div>
 
-          <div className="text-xs text-slate-500 dark:text-slate-400 self-end sm:self-auto font-mono">
+          <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 self-end sm:self-auto font-mono tabular-nums">
             Showing {processedData.length === 0 ? 0 : (currentPage - 1) * rowsPerPage + 1} to{' '}
             {Math.min(currentPage * rowsPerPage, processedData.length)} of {processedData.length} records
           </div>
@@ -107,18 +113,18 @@ export function DataTable({
       )}
 
       {/* Table Container */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-surface-dark overflow-hidden shadow-sm">
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-surface-dark overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-850">
+              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60">
                 {columns.map((col, idx) => (
                   <th
                     key={col.id || col.accessor || idx}
                     onClick={() => col.sortable !== false && handleSort(col.accessor || col.id)}
                     className={cn(
-                      'px-5 py-3.5 text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider',
-                      col.sortable !== false && 'cursor-pointer select-none hover:text-brand-500 dark:hover:text-brand-400',
+                      'px-5 py-3.5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider',
+                      col.sortable !== false && 'cursor-pointer select-none hover:text-brand-600 dark:hover:text-brand-400',
                       col.className
                     )}
                   >
@@ -191,7 +197,7 @@ export function DataTable({
                         <td
                           key={col.id || col.accessor || colIdx}
                           className={cn(
-                            'px-5 py-3.5 text-sm text-slate-700 dark:text-slate-300',
+                            'px-5 py-4 text-sm sm:text-base text-slate-800 dark:text-slate-200 tabular-nums',
                             col.cellClassName
                           )}
                         >
@@ -207,7 +213,7 @@ export function DataTable({
         </div>
 
         {/* Bottom Pagination Controls */}
-        <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+        <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
           <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
             <span>Rows per page:</span>
             <select
@@ -216,7 +222,7 @@ export function DataTable({
                 setRowsPerPage(Number(e.target.value));
                 setCurrentPage(1);
               }}
-              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-500"
+              className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-500"
             >
               <option value={5}>5</option>
               <option value={10}>10</option>

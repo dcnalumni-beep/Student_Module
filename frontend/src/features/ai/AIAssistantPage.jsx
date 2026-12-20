@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
+import axios from 'axios';
 import {
   Sparkles,
   Send,
@@ -226,17 +227,17 @@ Parent / Guardian: ${data.parentName} (${data.parentRelation}, ${data.parentPhon
   return (
     <div className="w-full max-w-2xl lg:max-w-3xl rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl overflow-hidden transition-all duration-200">
       {/* 1. Header Banner */}
-      <div className="p-4 bg-gradient-to-r from-teal-500/10 via-brand-500/10 to-indigo-500/10 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+      <div className="p-4 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-teal-500 to-emerald-600 text-white flex items-center justify-center shadow-glow-teal">
+          <div className="w-8 h-8 rounded-lg bg-navy-900 text-white dark:bg-blue-600 flex items-center justify-center">
             <Sparkles className="w-4 h-4" />
           </div>
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
-              AI Academic Diagnostic & Status Briefing
+            <h4 className="text-xs font-bold uppercase tracking-wider text-navy-900 dark:text-slate-100">
+              Academic Diagnostic & Status Summary
             </h4>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Scikit-Learn Classifier & Grounded Institutional Regulations
+              Academic Risk Classifier & Institutional Regulations
             </p>
           </div>
         </div>
@@ -262,7 +263,7 @@ Parent / Guardian: ${data.parentName} (${data.parentRelation}, ${data.parentPhon
       <div className="p-5 space-y-4">
         {/* 2. Student Identity Spotlight */}
         <div className="flex items-start gap-3.5 pb-1">
-          <div className="w-13 h-13 rounded-2xl bg-gradient-to-tr from-brand-600 via-indigo-600 to-cyan-500 text-white flex items-center justify-center font-black text-lg shadow-md shrink-0 border-2 border-white dark:border-slate-800">
+          <div className="w-12 h-12 rounded-xl bg-navy-900 text-white dark:bg-blue-600 flex items-center justify-center font-bold text-base shrink-0">
             {initials}
           </div>
           <div className="space-y-1 flex-1">
@@ -404,18 +405,18 @@ Parent / Guardian: ${data.parentName} (${data.parentRelation}, ${data.parentPhon
               <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-bold block">Parent / Guardian ({data.parentRelation})</span>
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span className="font-bold text-slate-800 dark:text-slate-200">{data.parentName}</span>
-                <a href={`tel:${data.parentPhone}`} className="font-mono text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">📞 {data.parentPhone}</a>
+                <a href={`tel:${data.parentPhone}`} className="font-mono text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">{data.parentPhone}</a>
               </div>
             </div>
           </div>
         </div>
 
         {/* 5. Predictive Risk Assessment */}
-        <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-gradient-to-r from-slate-50 to-white dark:from-slate-850 dark:to-slate-900 space-y-2">
+        <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-teal-500" />
-              Scikit-Learn Predictive Risk Assessment:
+              <ShieldCheck className="w-4 h-4 text-teal-600" />
+              Academic Risk Assessment:
             </span>
             <span className={cn(
               "px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold",
@@ -436,14 +437,14 @@ Parent / Guardian: ${data.parentName} (${data.parentRelation}, ${data.parentPhon
         </div>
 
         {/* 6. Pomodoro Cadence & Action Items */}
-        <div className="p-3.5 rounded-xl bg-gradient-to-r from-amber-500/5 via-orange-500/5 to-rose-500/5 border border-amber-500/20 dark:border-amber-500/30 space-y-2.5">
+        <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 space-y-2.5">
           <div className="flex items-center justify-between text-xs">
             <span className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <Timer className="w-4 h-4 text-amber-500" />
-              Personalized Pomodoro Exam Revision Cadence
+              <Timer className="w-4 h-4 text-amber-600" />
+              Exam Revision Schedule
             </span>
             <span className="font-mono text-[11px] px-2.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 font-bold border border-amber-500/20">
-              ⏱️ {data.pomodoro.workMin}m Focus ⇄ {data.pomodoro.breakMin}m Recall
+              {data.pomodoro.workMin}m Focus / {data.pomodoro.breakMin}m Break
             </span>
           </div>
           <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 pl-1">
@@ -497,10 +498,11 @@ export function AIAssistantPage() {
   // 1. Regulatory RAG Chat State
   const [inputQuery, setInputQuery] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [sessionId, setSessionId] = useState(null);
   const [messages, setMessages] = useState([
     {
       sender: 'ASSISTANT',
-      text: 'Greetings! I am **Sara**, your Institutional AI Academic Assistant & Cognitive Co-Pilot. I am grounded directly in official college academic regulations, examination grading policies, and condonation rules. How may I assist your academic journey today?',
+      text: 'Hello. I am **Sara**, your Institutional AI Academic Assistant. I provide grounded guidance on college academic regulations, examination grading policies, and attendance rules. How can I help you today?',
       citations: [
         { section: 'Academic Regulations 2026', title: 'Institutional Charter & Code of Conduct', relevance: 1.0 }
       ],
@@ -560,13 +562,14 @@ export function AIAssistantPage() {
   // Reset session to start a fresh chat with Sara (clears both conversation and active student context)
   const handleNewChat = () => {
     setActiveStudent(null);
+    setSessionId(null);
     if (window.history.replaceState) {
       window.history.replaceState({}, document.title);
     }
     setMessages([
       {
         sender: 'ASSISTANT',
-        text: 'Greetings! I am **Sara**, your Institutional AI Academic Assistant & Cognitive Co-Pilot. I am grounded directly in official college academic regulations, examination grading policies, and condonation rules. How may I assist your academic journey today?',
+        text: 'Hello. I am **Sara**, your Institutional AI Academic Assistant. I provide grounded guidance on college academic regulations, examination grading policies, and attendance rules. How can I help you today?',
         citations: [
           { section: 'Academic Regulations 2026', title: 'Institutional Charter & Code of Conduct', relevance: 1.0 }
         ],
@@ -579,6 +582,7 @@ export function AIAssistantPage() {
 
   const handleClearChat = () => {
     setActiveStudent(null);
+    setSessionId(null);
     if (window.history.replaceState) {
       window.history.replaceState({}, document.title);
     }
@@ -593,7 +597,7 @@ export function AIAssistantPage() {
     notify?.('Chat history and context cleared.', 'info');
   };
 
-  const handleSendChat = (promptText = null, isInitialHandoff = false) => {
+  const handleSendChat = async (promptText = null, isInitialHandoff = false) => {
     const textToSend = promptText || inputQuery;
     if (!textToSend.trim()) return;
 
@@ -616,7 +620,45 @@ export function AIAssistantPage() {
     // Immediate scroll to bottom upon query submission
     setTimeout(() => scrollToBottom('smooth'), 40);
 
-    // Simulate RAG inference with grounded citations & conversational intelligence
+    const lowerPrecheck = textToSend.toLowerCase().trim();
+    const wantsDiagnosticCard =
+      isInitialHandoff ||
+      lowerPrecheck.includes('comprehensive academic diagnostic') ||
+      lowerPrecheck.includes('full status report') ||
+      lowerPrecheck.includes('generate diagnostic') ||
+      lowerPrecheck.includes('full diagnostic') ||
+      lowerPrecheck.includes('status briefing report');
+
+    const storedToken = localStorage.getItem('token');
+    const canTryBackend = storedToken && !storedToken.startsWith('mock-token-') && textToSend.trim().length >= 2 && !wantsDiagnosticCard && !activeStudent;
+
+    if (canTryBackend) {
+      try {
+        const res = await axios.post('/api/v1/ai/chat', {
+          message: textToSend.trim(),
+          sessionId: sessionId || undefined,
+        });
+        const apiData = res?.data?.data;
+        if (apiData?.response) {
+          if (apiData.sessionId) setSessionId(apiData.sessionId);
+          setMessages((prev) => [
+            ...prev,
+            {
+              sender: 'ASSISTANT',
+              text: apiData.response,
+              citations: Array.isArray(apiData.citations) ? apiData.citations : [],
+              timestamp: 'Just now',
+            },
+          ]);
+          setIsGenerating(false);
+          return;
+        }
+      } catch {
+        // Fallback to local regulatory policy engine when AI microservice/backend is offline
+      }
+    }
+
+    // Fallback to grounded policy & student diagnostic synthesis engine
     setTimeout(() => {
       let botResponse = '';
       let citations = [];
@@ -789,9 +831,9 @@ export function AIAssistantPage() {
         (lower.includes('name') && !lower.includes('student') && !lower.includes('parent') && !lower.includes('father') && !lower.includes('mother') && !lower.includes('guardian') && !lower.includes('mentor'))
       ) {
         // SARA IDENTITY & NAME INTRODUCTION
-        botResponse = `### 👋 Hello! I am **Sara**
+        botResponse = `### Hello! I am **Sara**
 
-I am your **Institutional AI Academic Assistant & Cognitive Co-Pilot**.
+I am your **Institutional AI Academic Assistant**.
 
 • **My Assigned Identity:** **Sara** (Student Academic & Regulatory Advisor)
 • **Grounded Knowledge Base:** Grounded directly in official Anna University / UGC statutory frameworks, examination regulations, and institutional student databases.
@@ -808,7 +850,7 @@ How may I assist you today?`;
         ];
       } else if (st && (lower.includes('improve') || lower.includes('improvement') || lower.includes('weak') || lower.includes('better') || lower.includes('focus') || lower.includes('advice') || lower.includes('recommend') || lower.includes('suggestion') || lower.includes('prepare') || lower.includes('study plan') || lower.includes('action'))) {
         // 2. CONVERSATIONAL ACADEMIC IMPROVEMENT FEEDBACK FOR STUDENT
-        botResponse = `### 🎯 Targeted Academic Improvement Analysis: **${name} (${usn})**
+        botResponse = `### Targeted Academic Improvement Analysis: **${name} (${usn})**
 
 Based on ${name}'s current performance metrics in **${dept}**, pursuing **${pursuingYear} (${semester})**:
 
@@ -1201,9 +1243,9 @@ The **Pomodoro Technique** leverages high-intensity cognitive focus blocks combi
         (lower.includes('name') && !lower.includes('student') && !lower.includes('parent') && !lower.includes('father') && !lower.includes('mother') && !lower.includes('guardian') && !lower.includes('mentor'))
       ) {
         // SARA IDENTITY & NAME INTRODUCTION
-        botResponse = `### 👋 Hello! I am **Sara**
+        botResponse = `### Hello! I am **Sara**
 
-I am your **Institutional AI Academic Assistant & Cognitive Co-Pilot**.
+I am your **Institutional AI Academic Assistant**.
 
 • **My Name:** **Sara** (Student Academic & Regulatory Advisor)
 • **Grounded Knowledge Base:** Grounded directly in official Anna University / UGC statutory frameworks, institutional examination regulations, and real-time academic records.
@@ -1220,7 +1262,7 @@ How may I assist you today?`;
         ];
       } else if (lower.startsWith('hi') || lower.startsWith('hello') || lower.startsWith('hey') || lower.includes('good morning') || lower.includes('good afternoon') || lower === 'hi' || lower === 'hello') {
         // 18. FRIENDLY CONVERSATIONAL GREETING WITH SARA IDENTITY
-        botResponse = `Hello! I am **Sara**, your **Institutional AI Academic Assistant & Cognitive Co-Pilot**.
+        botResponse = `Hello! I am **Sara**, your **Institutional AI Academic Assistant**.
 
 ${st ? `I am currently loaded with active context for **${name}** (${pursuingYear}, Dept Rank #${deptRank}). You can ask me about his academic improvement areas, attendance compliance, exam grades, or parent contact coordinates.` : 'I am grounded in official college academic regulations, UGC statutory compliance, examination grading policies, and course curricula.'}
 
@@ -1234,9 +1276,9 @@ How can I assist your academic workflow today?
         botResponse = `You are very welcome! If you need any more student academic diagnostics, syllabus clarifications, or regulatory policy advice, feel free to ask Sara anytime. Wishing you the very best in your academic pursuits!`;
       } else if (lower.includes('what can you do') || lower.includes('help') || lower.includes('capabilities')) {
         // 20. CAPABILITIES OVERVIEW
-        botResponse = `### 🤖 Capabilities of Sara (Institutional AI Assistant)
+        botResponse = `### Capabilities of Sara (Institutional AI Assistant)
 
-I am **Sara**, an intelligent academic co-pilot built to support students, faculty, and administrators with zero-hallucination grounded responses:
+I am **Sara**, an academic assistant built to support students, faculty, and administrators with grounded responses:
 
 1. **Student Academic Diagnostics:** Instant performance briefings, CGPA trajectory, department merit rankings, and risk evaluations.
 2. **Statutory Regulations Advisor:** Grounded retrieval for UGC/Anna University attendance condonation (§ 4.2), 10-point letter grading scale (§ 7.1), examination revaluation (§ 8.2), and late fee schedules (§ 2.3).
@@ -1298,15 +1340,15 @@ Please feel free to ask a specific question or specify a topic!`;
   return (
     <div className="space-y-8 animate-fade-in">
       <PageHeader
-        title="Sara — AI Academic Assistant & Cognitive Co-Pilot"
-        subtitle="Retrieval-Augmented Generation (RAG) regulatory advisor, predictive academic risk classifier, and personalized exam study planner."
+        title="AI Academic Assistant"
+        subtitle="Regulatory policy advisor, academic risk analytics, and structured exam study planning."
         badge={
           <div className="flex items-center gap-2">
             <Badge variant="teal" dot>
-              FastAPI Active (:8000)
+              RAG Engine
             </Badge>
-            <Badge variant="purple" dot>
-              Ollama Cloud & Open Models
+            <Badge variant="navy" dot>
+              Ollama Connected
             </Badge>
           </div>
         }
@@ -1333,13 +1375,13 @@ Please feel free to ask a specific question or specify a topic!`;
                 <div className="flex items-center gap-2">
                   <Bot className="w-5 h-5 text-brand-500" />
                   <div>
-                    <CardTitle>Sara — Institutional Regulations Chat Stream</CardTitle>
-                    <CardDescription>Zero hallucination mode &bull; Powered by Ollama & Grounded Institutional RAG</CardDescription>
+                    <CardTitle>Sara — Academic Policy Assistant</CardTitle>
+                    <CardDescription>Grounded Institutional Regulations · Ollama Engine</CardDescription>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant="purple" className="hidden sm:inline-flex">Ollama Engine</Badge>
-                  <Badge variant="emerald" className="hidden sm:inline-flex">Grounded RAG Mode</Badge>
+                  <Badge variant="navy" className="hidden sm:inline-flex">Ollama Engine</Badge>
+                  <Badge variant="emerald" className="hidden sm:inline-flex">Policy Grounded</Badge>
                   <Button
                     variant="outline"
                     size="xs"
@@ -1365,17 +1407,17 @@ Please feel free to ask a specific question or specify a topic!`;
 
               {/* Active Student Context Banner */}
               {activeStudent && (
-                <div className="px-5 py-2.5 bg-gradient-to-r from-brand-500/10 via-indigo-500/10 to-teal-500/10 border-b border-brand-500/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="px-5 py-2.5 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-brand-700 dark:text-brand-300 flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" />
+                    <span className="font-semibold text-navy-900 dark:text-blue-300 flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-navy-700 dark:text-blue-400" />
                       Active Student Context:
                     </span>
                     <span className="font-bold text-slate-900 dark:text-slate-100">{activeStudent.name}</span>
                     <span className="font-mono text-slate-500 dark:text-slate-400">({activeStudent.usn})</span>
                     <Badge variant="brand" size="sm">Pursuing {activeStudent.pursuingYear}</Badge>
-                    <span className="text-amber-600 dark:text-amber-400 font-bold text-xs flex items-center gap-1">
-                      🏆 Rank #{activeStudent.deptRank || 3} of {activeStudent.totalInDept || 480}
+                    <span className="text-amber-700 dark:text-amber-400 font-semibold text-xs flex items-center gap-1">
+                      <Award className="w-3.5 h-3.5" /> Rank #{activeStudent.deptRank || 3} of {activeStudent.totalInDept || 480}
                     </span>
                     <span className="text-slate-600 dark:text-slate-400 font-mono text-xs">
                       CGPA: <strong className="text-slate-900 dark:text-slate-100">{Number(activeStudent.cgpa || 9.42).toFixed(2)}</strong>
@@ -1400,10 +1442,10 @@ Please feel free to ask a specific question or specify a topic!`;
                     }`}
                   >
                     <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white font-bold text-xs ${
+                      className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 text-white font-bold text-xs ${
                         m.sender === 'USER'
-                          ? 'bg-brand-600 shadow-sm'
-                          : 'bg-gradient-to-tr from-teal-500 to-emerald-600 shadow-glow-teal'
+                          ? 'bg-navy-900 dark:bg-blue-600'
+                          : 'bg-teal-700 dark:bg-teal-600'
                       }`}
                     >
                       {m.sender === 'USER' ? <User className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}

@@ -198,7 +198,7 @@ export function IndividualComparisonView({ students, preselectedIds = [] }) {
   return (
     <div className="space-y-6 animate-fade-in">
       {/* Top Selector Ribbon & Filters */}
-      <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4">
+      <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
@@ -470,10 +470,10 @@ export function IndividualComparisonView({ students, preselectedIds = [] }) {
       {/* Side-by-Side Scholar Profile Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Scholar A Profile */}
-        <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border-2 border-blue-500/30 dark:border-blue-500/40 shadow-sm relative overflow-hidden">
+        <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800/60 shadow-xs relative overflow-hidden">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3.5">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-black text-lg shrink-0 shadow-md shadow-blue-500/20">
+              <div className="w-12 h-12 rounded-xl bg-navy-900 text-white dark:bg-blue-600 flex items-center justify-center font-bold text-base shrink-0">
                 {studentA.name.split(' ').map((n) => n[0]).slice(0, 2).join('')}
               </div>
               <div>
@@ -523,10 +523,10 @@ export function IndividualComparisonView({ students, preselectedIds = [] }) {
         </div>
 
         {/* Scholar B Profile */}
-        <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border-2 border-emerald-500/30 dark:border-emerald-500/40 shadow-sm relative overflow-hidden">
+        <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800/60 shadow-xs relative overflow-hidden">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3.5">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-600 text-white flex items-center justify-center font-black text-lg shrink-0 shadow-md shadow-emerald-500/20">
+              <div className="w-12 h-12 rounded-xl bg-teal-700 text-white flex items-center justify-center font-bold text-base shrink-0">
                 {studentB.name.split(' ').map((n) => n[0]).slice(0, 2).join('')}
               </div>
               <div>
@@ -652,7 +652,7 @@ export function IndividualComparisonView({ students, preselectedIds = [] }) {
       </div>
 
       {/* 6-Axis Recharts Radar Competency Visual Chart */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-sm space-y-4">
+      <div className="p-6 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h4 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
@@ -737,7 +737,7 @@ export function IndividualComparisonView({ students, preselectedIds = [] }) {
       {/* Side-by-Side Curricular Strengths & Identified Focus Areas */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Scholar A Strengths */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-3">
+        <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
             <h5 className="text-xs font-black uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
               <Award className="w-4 h-4 text-blue-500" />
@@ -773,7 +773,7 @@ export function IndividualComparisonView({ students, preselectedIds = [] }) {
         </div>
 
         {/* Scholar B Strengths */}
-        <div className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-3">
+        <div className="p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
             <h5 className="text-xs font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
               <Award className="w-4 h-4 text-emerald-500" />
@@ -810,7 +810,7 @@ export function IndividualComparisonView({ students, preselectedIds = [] }) {
       </div>
 
       {/* Automated Analytical Takeaways */}
-      <div className="p-6 rounded-3xl bg-gradient-to-r from-brand-950 via-slate-900 to-indigo-950 text-white border border-brand-500/30 space-y-3">
+      <div className="p-6 rounded-xl bg-navy-900 text-white border border-slate-800 space-y-3">
         <div className="flex items-center gap-2 text-brand-300 font-bold text-xs uppercase tracking-wider">
           <Sparkles className="w-4 h-4 text-brand-400" />
           <span>Automated Comparative Analytical Intelligence</span>

@@ -22,10 +22,13 @@ export default {
           950: '#172554',
         },
         navy: {
-          800: '#0f172a',
-          850: '#0c1322',
-          900: '#0b0f19',
-          950: '#060911',
+          800: '#1e293b',
+          850: '#151e32',
+          900: '#0f172a',
+          950: '#090e1a',
+        },
+        slate: {
+          850: '#172033',
         },
         surface: {
           light: '#ffffff',
@@ -40,12 +43,13 @@ export default {
         mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
       boxShadow: {
-        'glow-brand': '0 0 20px -5px rgba(59, 130, 246, 0.4)',
-        'glow-teal': '0 0 20px -5px rgba(20, 184, 166, 0.4)',
-        'glow-emerald': '0 0 20px -5px rgba(16, 185, 129, 0.4)',
-        'glow-rose': '0 0 20px -5px rgba(244, 63, 94, 0.4)',
-        'card-soft': '0 4px 20px -2px rgba(0, 0, 0, 0.05)',
-        'card-dark': '0 8px 30px -4px rgba(0, 0, 0, 0.35)',
+        'xs': '0 1px 2px 0 rgba(15, 23, 42, 0.04)',
+        'glow-brand': '0 1px 3px 0 rgba(37, 99, 235, 0.16)',
+        'glow-teal': '0 1px 3px 0 rgba(13, 148, 136, 0.16)',
+        'glow-emerald': '0 1px 3px 0 rgba(16, 185, 129, 0.16)',
+        'glow-rose': '0 1px 3px 0 rgba(244, 63, 94, 0.16)',
+        'card-soft': '0 1px 3px 0 rgba(15, 23, 42, 0.06), 0 1px 2px -1px rgba(15, 23, 42, 0.04)',
+        'card-dark': '0 4px 12px -2px rgba(0, 0, 0, 0.25)',
       },
       animation: {
         'shimmer': 'shimmer 2s infinite linear',

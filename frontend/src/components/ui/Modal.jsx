@@ -36,13 +36,14 @@ export function Modal({
     md: 'max-w-lg',
     lg: 'max-w-2xl',
     xl: 'max-w-4xl',
+    full: 'max-w-7xl',
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/60 dark:bg-black/75 backdrop-blur-sm transition-opacity duration-200"
+        className="fixed inset-0 bg-slate-900/45 dark:bg-black/65 transition-opacity duration-150"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -53,13 +54,13 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={title ? 'modal-title' : undefined}
         className={cn(
-          'relative w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-surface-dark shadow-2xl transition-all duration-200 overflow-hidden my-auto animate-fadeIn',
+          'relative w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-surface-dark shadow-xl transition-all duration-150 overflow-hidden my-auto',
           sizeClasses[size] || sizeClasses.md,
           className
         )}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-slate-100 dark:border-slate-800/80">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
           <div>
             {title && (
               <h2

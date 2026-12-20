@@ -1,6 +1,6 @@
 /**
  * STUDENT MODULE — AI-POWERED STUDENT MANAGEMENT SYSTEM
- * Spectacular Subject Syllabus & Reference Guide Modal
+ * Subject Syllabus & Reference Guide Modal
  *
  * Detailed syllabus display with unit breakdown, textbooks,
  * reference guides, laboratory experiments, and print/export utility.
@@ -69,16 +69,13 @@ ${subject.textbooks?.map((b) => `• ${b.title} by ${b.author} (${b.publisher}, 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto bg-slate-950/70 backdrop-blur-md animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 overflow-y-auto bg-slate-900/50 animate-fade-in">
       <div
-        className="relative w-full max-w-5xl my-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-5xl my-auto rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden flex flex-col max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Top Header Banner */}
-        <div className="p-6 pb-5 bg-gradient-to-r from-brand-600 via-indigo-600 to-brand-700 text-white shrink-0 relative overflow-hidden">
-          {/* Subtle background decoration */}
-          <div className="absolute right-0 top-0 translate-x-12 -translate-y-12 w-64 h-64 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-          
+        {/* Modal Top Header */}
+        <div className="p-6 pb-5 bg-navy-900 text-white shrink-0 relative overflow-hidden">
           <div className="flex items-start justify-between gap-4 relative z-10">
             <div className="space-y-2 max-w-3xl">
               <div className="flex flex-wrap items-center gap-2">
@@ -152,21 +149,21 @@ ${subject.textbooks?.map((b) => `• ${b.title} by ${b.author} (${b.publisher}, 
 
           {/* Quick HUD Ribbon in Header */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4 pt-3.5 border-t border-white/15">
-            <div className="p-2 rounded-xl bg-black/15 backdrop-blur-sm">
+            <div className="p-2 rounded-lg bg-white/10">
               <p className="text-[10px] text-white/70 font-semibold uppercase tracking-wider">Credits</p>
               <p className="text-base font-extrabold text-white font-mono">{subject.credits}.0 Credits</p>
             </div>
-            <div className="p-2 rounded-xl bg-black/15 backdrop-blur-sm">
+            <div className="p-2 rounded-lg bg-white/10">
               <p className="text-[10px] text-white/70 font-semibold uppercase tracking-wider">L-T-P Format</p>
               <p className="text-base font-extrabold text-white font-mono">{subject.ltp || '3-0-0'}</p>
             </div>
-            <div className="p-2 rounded-xl bg-black/15 backdrop-blur-sm">
+            <div className="p-2 rounded-lg bg-white/10">
               <p className="text-[10px] text-white/70 font-semibold uppercase tracking-wider">Course Units</p>
               <p className="text-base font-extrabold text-white font-mono">
                 {subject.units?.length ? `${subject.units.length} Theory Units` : `${subject.labExperiments?.length || 10} Experiments`}
               </p>
             </div>
-            <div className="p-2 rounded-xl bg-black/15 backdrop-blur-sm">
+            <div className="p-2 rounded-lg bg-white/10">
               <p className="text-[10px] text-white/70 font-semibold uppercase tracking-wider">Regulation</p>
               <p className="text-base font-extrabold text-white">CBCS 2026</p>
             </div>

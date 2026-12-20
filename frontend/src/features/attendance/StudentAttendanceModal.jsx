@@ -33,22 +33,22 @@ export function StudentAttendanceModal({ student, departmentName, yearTitle, onC
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-slate-900/50 dark:bg-black/75 transition-opacity"
         onClick={onClose}
       />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-2xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto animate-fade-in z-10">
-        {/* Header Hero Banner */}
+      <div className="relative w-full max-w-2xl rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden my-auto animate-fade-in z-10">
+        {/* Header */}
         <div className={cn(
           'p-6 text-white relative overflow-hidden',
           isCompliant
-            ? 'bg-gradient-to-r from-slate-900 via-brand-900 to-indigo-900'
-            : 'bg-gradient-to-r from-rose-950 via-slate-900 to-slate-950'
+            ? 'bg-navy-900'
+            : 'bg-rose-950'
         )}>
           <div className="flex items-start justify-between relative z-10">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center font-mono font-bold text-xl text-white shadow-inner">
+              <div className="w-14 h-14 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center font-mono font-bold text-lg text-white">
                 {student.name.split(' ').map((n) => n[0]).slice(0, 2).join('')}
               </div>
               <div className="space-y-1">

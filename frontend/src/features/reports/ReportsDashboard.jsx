@@ -98,7 +98,7 @@ const SEMESTERS = [
   { id: 'ALL', name: 'All Semesters (Aggregate Progression)', short: 'All Semesters', year: 'All 4 Cohort Years' },
   { id: '1', name: 'Semester 1 (Autumn - Foundation STEM & Computing)', short: 'Sem 1', year: '1st Year' },
   { id: '2', name: 'Semester 2 (Spring - Core Science & Basic Engineering)', short: 'Sem 2', year: '1st Year' },
-  { id: '3', name: 'Semester 3 (Autumn - Core Discipline & ⚡ Lateral Entry Ingestion)', short: 'Sem 3 (LE Entry)', year: '2nd Year', isLEEntry: true },
+  { id: '3', name: 'Semester 3 (Autumn - Core Discipline & Lateral Entry Ingestion)', short: 'Sem 3 (LE Entry)', year: '2nd Year', isLEEntry: true },
   { id: '4', name: 'Semester 4 (Spring - Intermediate Systems & Theory)', short: 'Sem 4', year: '2nd Year' },
   { id: '5', name: 'Semester 5 (Autumn - Advanced Core & Electives)', short: 'Sem 5', year: '3rd Year' },
   { id: '6', name: 'Semester 6 (Spring - Specialization Focus & Mini Capstone)', short: 'Sem 6', year: '3rd Year' },
@@ -129,7 +129,7 @@ const DEPARTMENT_COURSES = {
       { code: 'CS303', name: 'Operating Systems Architecture & Kernel Design', credits: 3, passRate: 90.8, avgMarks: 79.6, avgGpa: 8.1, distinction: 42, remedial: 12, lePassRate: 87.2 },
       { code: 'CS304', name: 'Discrete Mathematics & Graph Theory', credits: 4, passRate: 84.2, avgMarks: 73.5, avgGpa: 7.5, distinction: 30, remedial: 18, lePassRate: 79.4 },
       { code: 'CS305', name: 'DBMS & Full-Stack Web Architecture Lab', credits: 2, passRate: 98.5, avgMarks: 90.2, avgGpa: 9.2, distinction: 74, remedial: 2, lePassRate: 97.5 },
-      { code: 'CS306', name: '⚡ Lateral Entry Computing Bridge Course', credits: 2, passRate: 94.1, avgMarks: 82.6, avgGpa: 8.4, distinction: 14, remedial: 2, leOnly: true },
+      { code: 'CS306', name: 'Lateral Entry Computing Bridge Course', credits: 2, passRate: 94.1, avgMarks: 82.6, avgGpa: 8.4, distinction: 14, remedial: 2, leOnly: true },
     ],
     '4': [
       { code: 'CS401', name: 'Design & Analysis of Algorithms (Divide/DP/Greedy)', credits: 4, passRate: 92.1, avgMarks: 81.6, avgGpa: 8.3, distinction: 48, remedial: 10 },
@@ -227,7 +227,7 @@ function CustomChartTooltip({ active, payload, label, unit = '', isCurrency = fa
     'Details';
 
   return (
-    <div className="rounded-2xl border border-slate-700/80 bg-slate-900/95 p-3.5 shadow-2xl backdrop-blur-md text-xs text-white min-w-[180px] pointer-events-none z-50">
+    <div className="rounded-lg border border-slate-700 bg-slate-900 p-3 shadow-lg text-xs text-white min-w-[180px] pointer-events-none z-50">
       {headerTitle && (
         <div className="font-bold text-slate-100 border-b border-slate-700/80 pb-2 mb-2 flex items-center justify-between gap-2">
           <span className="text-sm tracking-tight">{headerTitle}</span>
@@ -541,7 +541,7 @@ export function ReportsDashboard() {
   const handleAskSara = () => {
     const promptText = `Hello Sara, please generate an executive institutional analysis briefing for the ${selectedDept === 'ALL' ? 'University-Wide Institutional System' : `Department of ${analytics.deptObj.name} (${analytics.deptObj.code})`} for Term ${analytics.termObj.name}, focusing on ${selectedSem === 'ALL' ? 'All Semesters (Aggregate Longitudinal Progression)' : `Semester ${selectedSem} (${analytics.semObj.name})`}. Active slice metrics: Overall Pass Rate is ${analytics.passRate}%, Average Grade Point is ${analytics.avgGpa} / 10.0 (Top Decile: ${analytics.topDecileGpa}), Campus Attendance Compliance is ${analytics.attendance}%, Predictive AI Risk Watchlist includes ${analytics.riskWatchlist} scholars (with ${analytics.attDetention} students at statutory detention threshold under 65%), and Fee Realization is ${analytics.feeRealizationRatio}% (₹${(analytics.feeCollected / 100000).toFixed(2)}L collected of ₹${(analytics.totalFee / 100000).toFixed(2)}L invoiced). Detail systemic risk patterns, subject-level remedial intervention strategies, and DOTE lateral entry transition support under UGC CBCS regulations.`;
 
-    notify.info(`Initiating Sara AI Co-Pilot with active institutional analytics...`);
+    notify.info('Opening Academic AI Assistant with active analytical summary...');
     setTimeout(() => {
       navigate('/ai-assistant', {
         state: {
@@ -559,8 +559,8 @@ export function ReportsDashboard() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-2 border-b border-slate-200 dark:border-slate-800">
         <div className="space-y-1.5 max-w-2xl">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
               Accredited 2026
             </span>
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-brand-500/10 text-brand-700 dark:text-brand-300 border border-brand-500/20">
@@ -573,8 +573,8 @@ export function ReportsDashboard() {
             </span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 via-indigo-600 to-teal-500 text-white flex items-center justify-center shrink-0 shadow-md">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-navy-900 text-white dark:bg-blue-600 flex items-center justify-center shrink-0">
               <BarChart3 className="w-5 h-5" />
             </div>
             <span>Institutional Reports & Visual Analytics</span>
@@ -590,12 +590,12 @@ export function ReportsDashboard() {
           {/* Sara AI Analysis Briefing */}
           <button
             onClick={handleAskSara}
-            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500/15 via-brand-500/15 to-indigo-500/15 hover:from-amber-500/25 hover:to-indigo-500/25 border border-amber-500/30 text-slate-800 dark:text-slate-100 flex items-center gap-2 shadow-xs transition-all cursor-pointer group"
-            title="Launch Sara AI audit on this exact analytical view"
+            className="px-3.5 py-2 rounded-lg text-xs font-semibold bg-navy-50 hover:bg-navy-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-navy-900 dark:text-slate-100 flex items-center gap-2 transition-colors cursor-pointer"
+            title="Open AI Assistant audit on this analytical view"
           >
-            <Sparkles className="w-4 h-4 text-amber-500 group-hover:rotate-12 transition-transform" />
-            <span>AI Executive Briefing</span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            <Sparkles className="w-4 h-4 text-navy-700 dark:text-blue-400" />
+            <span>AI Analysis Briefing</span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
           </button>
 
           {/* Export Excel / CSV */}
@@ -625,7 +625,7 @@ export function ReportsDashboard() {
       {/* ===================================================================== */}
       {/* 2. INTERACTIVE CONTROLS & MULTI-DIMENSIONAL FILTER RADAR               */}
       {/* ===================================================================== */}
-      <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+      <div className="p-4 sm:p-5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
             <Filter className="w-4 h-4 text-brand-500" />
@@ -714,7 +714,7 @@ export function ReportsDashboard() {
             >
               <option value="ALL">All Cohort Admission Routes</option>
               <option value="Regular">Regular Entry (10th Std Route • 3 Yrs)</option>
-              <option value="Lateral Entry">⚡ Lateral Entry (Direct 2nd Yr • 2 Yrs)</option>
+              <option value="Lateral Entry">Lateral Entry (Direct 2nd Yr · 2 Yrs)</option>
             </select>
           </div>
         </div>
@@ -840,9 +840,8 @@ export function ReportsDashboard() {
       {/* Shows when a specific semester is chosen, or course summary          */}
       {/* ===================================================================== */}
       {analytics.isSingleSem && (
-        <Card className="border-brand-500/20 shadow-md relative overflow-hidden bg-white dark:bg-slate-900">
-          <div className="h-1.5 w-full bg-gradient-to-r from-brand-500 via-teal-500 to-emerald-500 absolute top-0 left-0" />
-          <CardHeader className="pt-5 pb-3">
+        <Card className="border-slate-200 dark:border-slate-800 relative overflow-hidden bg-white dark:bg-slate-900">
+          <CardHeader className="pb-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-400 flex items-center justify-center font-bold border border-brand-500/20">

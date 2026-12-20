@@ -1,0 +1,23 @@
+department_id,code,name,stream,funding_mode,degree_level,established_year,sandwich_available,intake_regular,program_duration_regular_years,total_semesters_regular,program_duration_sandwich_years,total_semesters_sandwich,verification_status,source_id,notes
+DEP-DME-A,DME,Mechanical Engineering,Mechanical,AIDED,DIPLOMA,1939,YES,40,3,6,4,8,OFFICIAL WEBSITE VERIFIED,SRC-PSG-HOME,Regular Aided (3 yr / 6 sem) and Sandwich (4 yr / 8 sem) tracks confirmed.
+DEP-DDD-A,DDD,Design and Drafting,Mechanical,AIDED,DIPLOMA,1979,NO,20,3,6,,,OFFICIAL WEBSITE VERIFIED,SRC-PSG-HOME,Aided regular 3-year diploma.
+DEP-DEEE-A,DEEE,Electrical and Electronics Engineering,Electrical,AIDED,DIPLOMA,NOT PUBLISHED,YES,40,3,6,4,8,OFFICIAL WEBSITE VERIFIED,SRC-PSG-HOME,Regular Aided (3 yr / 6 sem) and Sandwich (4 yr / 8 sem) tracks confirmed.
+DEP-DTT-A,DTT,Textile Technology,Textile,AIDED,DIPLOMA,NOT PUBLISHED,YES,40,3,6,4,8,OFFICIAL WEBSITE VERIFIED,SRC-PSG-HOME,Regular Aided (3 yr / 6 sem) and Sandwich (4 yr / 8 sem) tracks confirmed.
+DEP-DME-SS,DME,Mechanical Engineering (Self-Supporting),Mechanical,SELF_SUPPORTING,DIPLOMA,NOT PUBLISHED,NO,NOT PUBLISHED,3,6,,,PARTIALLY VERIFIED,SRC-PSG-HOME,Self-supporting parallel track of DME; exact intake not published in public snippet.
+DEP-DMF-SS,DME-Foundry,Mechanical Engineering (Foundry),Mechanical,SELF_SUPPORTING,DIPLOMA,1996,NO,30,3,6,,,PARTIALLY VERIFIED,SRC-PSG-HOME,Exact standalone abbreviation (DMF vs DME-Foundry) requires college confirmation.
+DEP-DCAD-SS,CAD,Mechanical Engineering (CAD),Mechanical,SELF_SUPPORTING,DIPLOMA,NOT PUBLISHED,NO,NOT PUBLISHED,3,6,,,PARTIALLY VERIFIED,SRC-PSG-HOME,Exact standalone abbreviation requires college confirmation.
+DEP-DMT-SS,DMT,Mechatronics,Mechanical,SELF_SUPPORTING,DIPLOMA,1996,NO,60,3,6,,,OFFICIAL WEBSITE VERIFIED,SRC-PSG-HOME,Multidisciplinary mechanical, electronics, and automation diploma.
+DEP-DAE-SS,DAE,Automobile Engineering,Mechanical,SELF_SUPPORTING,DIPLOMA,2004,NO,40,3,6,,,OFFICIAL WEBSITE VERIFIED,SRC-PSG-HOME,Self-supporting automobile engineering diploma.
+DEP-DECE-SS,DECE,Electronics and Communication Engineering,Electrical,SELF_SUPPORTING,DIPLOMA,2006,NO,NOT PUBLISHED,3,6,,,OFFICIAL WEBSITE VERIFIED,SRC-PSG-HOME,Exact intake not published in public snippet.
+DEP-DEEE-SS,DEEE,Electrical and Electronics Engineering (Self-Supporting),Electrical,SELF_SUPPORTING,DIPLOMA,NOT PUBLISHED,NO,NOT PUBLISHED,3,6,,,PARTIALLY VERIFIED,SRC-PSG-HOME,Self-supporting parallel track of DEEE.
+DEP-DCE-SS,DCE,Computer Engineering,Computer & IT,SELF_SUPPORTING,DIPLOMA,1999,NO,60,3,6,,,OFFICIAL WEBSITE VERIFIED,SRC-PSG-HOME,Note: At PSG Polytechnic, DCE is Computer Engineering (not Civil Engineering).
+DEP-DCN-SS,DCN,Computer Networking,Computer & IT,SELF_SUPPORTING,DIPLOMA,1998,NO,60,3,6,,,OFFICIAL WEBSITE VERIFIED,SRC-PSG-HOME,Self-supporting computer networking diploma.
+DEP-DIT-SS,DIT,Information Technology,Computer & IT,SELF_SUPPORTING,DIPLOMA,2006,NO,NOT PUBLISHED,3,6,,,OFFICIAL WEBSITE VERIFIED,SRC-PSG-HOME,Exact intake not published in public snippet.
+DEP-DAM-SS,DAM,Artificial Intelligence and Machine Learning,Computer & IT,SELF_SUPPORTING,DIPLOMA,2023,NO,NOT PUBLISHED,3,6,,,PARTIALLY VERIFIED,SRC-PSG-HOME,Introduced ~2023; exact code DAM requires college confirmation.
+DEP-DCB-SS,DCB,Cloud Computing and Big Data,Computer & IT,SELF_SUPPORTING,DIPLOMA,2024,NO,NOT PUBLISHED,3,6,,,PARTIALLY VERIFIED,SRC-PSG-HOME,Introduced ~2024; exact code DCB requires college confirmation.
+DEP-DAT-SS,DAT,Apparel Technology,Textile,SELF_SUPPORTING,DIPLOMA,NOT PUBLISHED,NO,30,3,6,,,PARTIALLY VERIFIED,SRC-PSG-HOME,Verify relation with Apparel Marketing and Merchandising reference.
+DEP-ENG,ENG,English,Basic Science & Support,SUPPORT,SUPPORT,NOT PUBLISHED,NO,,0,0,,,OFFICIAL WEBSITE VERIFIED,SRC-PSG-HOME,First-year / support department.
+DEP-MAT,MAT,Mathematics,Basic Science & Support,SUPPORT,SUPPORT,NOT PUBLISHED,NO,,0,0,,,OFFICIAL WEBSITE VERIFIED,SRC-PSG-HOME,First-year / support department.
+DEP-PHY,PHY,Physics,Basic Science & Support,SUPPORT,SUPPORT,NOT PUBLISHED,NO,,0,0,,,OFFICIAL WEBSITE VERIFIED,SRC-PSG-HOME,First-year / support department.
+DEP-CHE,CHE,Chemistry,Basic Science & Support,SUPPORT,SUPPORT,NOT PUBLISHED,NO,,0,0,,,OFFICIAL WEBSITE VERIFIED,SRC-PSG-HOME,First-year / support department.
+DEP-PED,PED,Physical Education,Basic Science & Support,SUPPORT,SUPPORT,NOT PUBLISHED,NO,,0,0,,,OFFICIAL WEBSITE VERIFIED,SRC-PSG-HOME,Support department.

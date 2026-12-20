@@ -36,14 +36,14 @@ export function StudentMarksheetModal({ student, series, departmentName, yearTit
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-slate-900/60 dark:bg-black/80 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-slate-900/50 dark:bg-black/75 transition-opacity"
         onClick={onClose}
       />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-3xl rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden my-auto animate-fade-in z-10">
+      <div className="relative w-full max-w-3xl rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden my-auto animate-fade-in z-10">
         {/* University Header Banner */}
-        <div className="p-6 bg-gradient-to-r from-slate-900 via-brand-950 to-slate-900 text-white border-b border-slate-800 relative overflow-hidden">
+        <div className="p-6 bg-navy-900 text-white border-b border-slate-800 relative overflow-hidden">
           <div className="flex items-start justify-between relative z-10">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
