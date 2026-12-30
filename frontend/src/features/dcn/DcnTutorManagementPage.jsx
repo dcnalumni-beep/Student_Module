@@ -27,7 +27,7 @@ export function DcnTutorManagementPage() {
   const { user, isDemoSession } = useAuth();
   const { notify } = useNotification();
   const state = useDcnState();
-  const [liveData, setLiveData] = useState({ classGroups: [], faculty: [], students: [], committees: [], wardMeetings: [], projects: [] });
+  const [liveData, setLiveData] = useState({ classGroups: [], faculty: [], students: [], committees: [], wardMeetings: [], projects: [], tutorAssignments: [] });
 
   const fetchLive = useCallback(async () => {
     if (isDemoSession || !['ADMIN', 'HOD', 'TUTOR'].includes(user?.role)) return;
@@ -38,16 +38,18 @@ export function DcnTutorManagementPage() {
         dcnApi.listStudents(),
         dcnApi.listClassCommittees(),
         dcnApi.listProjects(),
+        dcnApi.listTutorAssignments(),
       ];
       if (['HOD', 'TUTOR'].includes(user?.role)) reqs.push(dcnApi.listWardMeetings());
-      const [cg, fac, stu, cc, prj, wm] = await Promise.all(reqs);
+      const [cg, fac, stu, cc, prj, ta, wm] = await Promise.all(reqs);
       setLiveData({
         classGroups: (cg || []).map((g) => ({ id: g.id, code: g.code, name: g.name, yearOfStudy: g.year_of_study, batch: g.academic_batch })),
         faculty: (fac || []).map((f) => ({ id: f.id, fullName: f.full_name || f.fullName, designation: f.designation })),
         students: stu || [],
-        committees: (cc || []).map((c) => ({ id: c.id, classGroupId: c.class_group_id, meetingDate: String(c.meeting_date || '').slice(0, 10), semesterLabel: c.semester_label, discussionPoints: c.discussion_points, decisions: c.decisions, followUpStatus: c.follow_up_status })),
-        projects: prj || [],
-        wardMeetings: (wm || []).map((w) => ({ id: w.id, studentId: w.student_id, classGroupId: w.class_group_id, meetingDate: String(w.meeting_date || '').slice(0, 10), purpose: w.purpose, confidentialDiscussion: w.confidential_discussion, followUpStatus: w.follow_up_status })),
+        committees: (cc || []).map((c) => ({ id: c.id, classGroupId: c.class_group_id, meetingDate: String(c.meeting_date || '').slice(0, 10), semesterLabel: c.semester_label, discussionPoints: c.discussion_points, decisions: c.decisions, actionOwner: c.action_owner, deadlineDate: c.deadline_date ? String(c.deadline_date).slice(0, 10) : '', followUpStatus: c.follow_up_status })),
+        projects: (prj || []).map((p) => ({ ...p, progressPct: p.progressPct ?? p.progress_pct ?? 0 })),
+        tutorAssignments: ta || [],
+        wardMeetings: (wm || []).map((w) => ({ id: w.id, studentId: w.student_id, classGroupId: w.class_group_id, meetingDate: String(w.meeting_date || '').slice(0, 10), meetingMode: w.meeting_mode, guardianParticipated: Boolean(w.guardian_participated), guardianName: w.guardian_name, purpose: w.purpose, confidentialDiscussion: w.confidential_discussion, actionPlan: w.action_plan, nextReviewDate: w.next_review_date ? String(w.next_review_date).slice(0, 10) : '', followUpStatus: w.follow_up_status })),
       });
     } catch (err) {
       notify.error(extractApiError(err, 'Failed to load Tutor Management data from MySQL.'));
@@ -63,7 +65,20 @@ export function DcnTutorManagementPage() {
 
   const [ccForm, setCcForm] = useState({ classGroupId: 'CG-2A', meetingDate: new Date().toISOString().slice(0, 10), semesterLabel: '', discussionPoints: '', decisions: '', actionOwner: '', deadlineDate: '', followUpStatus: 'OPEN' });
   const [wmForm, setWmForm] = useState({ studentId: '', classGroupId: 'CG-2A', meetingDate: new Date().toISOString().slice(0, 10), guardianParticipated: false, guardianName: '', meetingMode: 'IN_PERSON', purpose: '', confidentialDiscussion: '', actionPlan: '', nextReviewDate: '', followUpStatus: 'PENDING' });
-  const [assignForm, setAssignForm] = useState({ classGroupId: 'CG-1A', facultyId: state.faculty[0]?.id || '', assignmentRole: 'PRIMARY', reason: '' });
+  const [assignForm, setAssignForm] = useState({ classGroupId: '', facultyId: '', assignmentRole: 'PRIMARY', reason: '' });
+
+  const classGroupPool = isDemoSession ? state.classGroups : liveData.classGroups;
+  const facultyPool = isDemoSession ? state.faculty : liveData.faculty;
+  const assignmentPool = isDemoSession ? state.tutorAssignments : liveData.tutorAssignments;
+
+  useEffect(() => {
+    if (!assignOpen) return;
+    setAssignForm((f) => ({
+      ...f,
+      classGroupId: f.classGroupId || classGroupPool[0]?.id || '',
+      facultyId: f.facultyId || facultyPool[0]?.id || '',
+    }));
+  }, [assignOpen, classGroupPool, facultyPool]);
 
   if (!['ADMIN', 'HOD', 'TUTOR'].includes(user?.role)) {
     return (
@@ -210,7 +225,9 @@ export function DcnTutorManagementPage() {
         )}
       </PageHeader>
 
-      <DemoBanner message="Ward Meeting records are strictly hidden from Administrator, Faculty, and Students — only HOD and the assigned class Tutor can view them." />
+      {isDemoSession && (
+        <DemoBanner message="Ward Meeting records are strictly hidden from Administrator, Faculty, and Students — only HOD and the assigned class Tutor can view them." />
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard title="Assigned Students" value={assignedStudents.length} subtitle={isTutor ? 'Your class only' : 'All DCN classes'} icon={Users} color="brand" />
@@ -225,8 +242,11 @@ export function DcnTutorManagementPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {visibleClassGroups.map((g) => {
-              const tutor = getActiveTutorForClass(state, g.id);
-              const count = assignedStudents.filter((s) => s.classGroupId === g.id).length;
+              const liveTutor = !isDemoSession
+                ? liveData.tutorAssignments.find((ta) => ta.isActive && String(ta.classGroupId) === String(g.id))
+                : null;
+              const tutorName = isDemoSession ? getActiveTutorForClass(state, g.id)?.faculty?.fullName : liveTutor?.facultyName;
+              const count = assignedStudents.filter((s) => String(s.classGroupId) === String(g.id)).length;
               return (
                 <Card key={g.id}>
                   <CardHeader>
@@ -237,7 +257,7 @@ export function DcnTutorManagementPage() {
                     <Badge variant="blue" size="xs">Year {g.yearOfStudy}</Badge>
                   </CardHeader>
                   <CardContent className="space-y-2 text-sm">
-                    <div><span className="text-slate-500">Primary Tutor:</span> <strong>{tutor?.faculty?.fullName || 'Unassigned'}</strong></div>
+                    <div><span className="text-slate-500">Primary Tutor:</span> <strong>{tutorName || 'Unassigned'}</strong></div>
                     <div><span className="text-slate-500">Active Students:</span> <strong>{count}</strong></div>
                   </CardContent>
                 </Card>
@@ -263,12 +283,12 @@ export function DcnTutorManagementPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {assignedStudents.map((s) => {
-                    const g = state.classGroups.find((c) => c.id === s.classGroupId);
+                    const g = classGroupPool.find((c) => String(c.id) === String(s.classGroupId));
                     return (
                       <tr key={s.id}>
-                        <td className="py-2.5 px-4 font-mono text-xs font-semibold text-blue-700 dark:text-blue-400">{s.registerNumber}</td>
-                        <td className="py-2.5 px-4 font-medium">{s.fullName}</td>
-                        <td className="py-2.5 px-4 text-xs">{g?.code}</td>
+                        <td className="py-2.5 px-4 font-mono text-xs font-semibold text-blue-700 dark:text-blue-400">{s.rollNo || s.registerNumber}</td>
+                        <td className="py-2.5 px-4 font-medium">{s.studentName || s.fullName || '—'}</td>
+                        <td className="py-2.5 px-4 text-xs">{g?.code || '—'}</td>
                         <td className="py-2.5 px-4"><Badge variant={s.admissionType === 'LATERAL_ENTRY' ? 'warning' : 'blue'} size="xs">{s.admissionType === 'LATERAL_ENTRY' ? 'Lateral' : 'Regular'}</Badge></td>
                         <td className="py-2.5 px-4 text-right">
                           <Button variant="outline" size="xs" icon={Eye} onClick={() => navigate(`/students/${s.id}`)}>Open / Print</Button>
@@ -285,14 +305,16 @@ export function DcnTutorManagementPage() {
             <Card>
               <CardHeader><CardTitle>Tutor Assignment History</CardTitle></CardHeader>
               <CardContent className="space-y-2 text-xs">
-                {state.tutorAssignments.map((ta) => {
-                  const fac = state.faculty.find((f) => f.id === ta.facultyId);
-                  const cls = state.classGroups.find((c) => c.id === ta.classGroupId);
+                {assignmentPool.length === 0 ? (
+                  <p className="text-sm text-slate-500 py-2">No tutor assignments recorded yet.</p>
+                ) : assignmentPool.map((ta) => {
+                  const facName = ta.facultyName || facultyPool.find((f) => String(f.id) === String(ta.facultyId))?.fullName || '—';
+                  const clsCode = ta.classCode || classGroupPool.find((c) => String(c.id) === String(ta.classGroupId))?.code || '—';
                   return (
                     <div key={ta.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
-                      <span><strong>{cls?.code}</strong> — {fac?.fullName} ({ta.assignmentRole})</span>
+                      <span><strong>{clsCode}</strong> — {facName} ({ta.assignmentRole})</span>
                       <span className="font-mono text-slate-500">
-                        {ta.effectiveFrom} → {ta.effectiveTo || 'Present'} &bull;{' '}
+                        {ta.effectiveFrom ? String(ta.effectiveFrom).slice(0, 10) : '—'} → {ta.effectiveTo ? String(ta.effectiveTo).slice(0, 10) : 'Present'} &bull;{' '}
                         <Badge variant={ta.isActive ? 'success' : 'neutral'} size="xs">{ta.isActive ? 'Active' : 'Archived'}</Badge>
                       </span>
                     </div>
@@ -310,7 +332,7 @@ export function DcnTutorManagementPage() {
             <Card><CardContent className="py-12 text-center text-sm text-slate-500">No Class Committee records yet.</CardContent></Card>
           ) : (
             committees.map((cc) => {
-              const cls = state.classGroups.find((c) => c.id === cc.classGroupId);
+              const cls = classGroupPool.find((c) => String(c.id) === String(cc.classGroupId));
               return (
                 <Card key={cc.id}>
                   <CardContent className="p-5 space-y-2 text-sm">
@@ -339,13 +361,13 @@ export function DcnTutorManagementPage() {
             <Card><CardContent className="py-12 text-center text-sm text-slate-500">No confidential Ward Meeting records logged yet.</CardContent></Card>
           ) : (
             wardMeetings.map((w) => {
-              const stu = state.students.find((s) => s.id === w.studentId);
+              const stu = assignedStudents.find((s) => String(s.id) === String(w.studentId));
               return (
                 <Card key={w.id} className="border-l-4 border-l-amber-500">
                   <CardContent className="p-5 space-y-2 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="font-bold text-[#0F172A] dark:text-white">
-                        {stu?.fullName || w.studentId} ({stu?.registerNumber || ''}) — {w.purpose}
+                        {stu?.studentName || stu?.fullName || w.studentId} ({stu?.rollNo || stu?.registerNumber || ''}) — {w.purpose}
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge variant="warning" size="xs">Confidential</Badge>
@@ -423,7 +445,7 @@ export function DcnTutorManagementPage() {
         <form id="wm-form" onSubmit={handleSaveWard} className="space-y-3 text-sm">
           <div className="grid grid-cols-2 gap-3">
             <select required value={wmForm.studentId} onChange={(e) => setWmForm({ ...wmForm, studentId: e.target.value })} className="rounded-lg border px-3 py-2 dark:bg-slate-900 dark:border-slate-700">
-              {assignedStudents.map((s) => <option key={s.id} value={s.id}>{s.registerNumber} — {s.fullName}</option>)}
+              {assignedStudents.map((s) => <option key={s.id} value={s.id}>{s.rollNo || s.registerNumber} — {s.studentName || s.fullName}</option>)}
             </select>
             <input type="date" required value={wmForm.meetingDate} onChange={(e) => setWmForm({ ...wmForm, meetingDate: e.target.value })} className="rounded-lg border px-3 py-2 dark:bg-slate-900 dark:border-slate-700" />
           </div>
@@ -453,11 +475,12 @@ export function DcnTutorManagementPage() {
         footer={<><Button variant="outline" size="sm" onClick={() => setAssignOpen(false)}>Cancel</Button><Button type="submit" form="ta-form" variant="primary" size="sm">Update Assignment</Button></>}
       >
         <form id="ta-form" onSubmit={handleAssignSubmit} className="space-y-3 text-sm">
-          <select value={assignForm.classGroupId} onChange={(e) => setAssignForm({ ...assignForm, classGroupId: e.target.value })} className="w-full rounded-lg border px-3 py-2 dark:bg-slate-900 dark:border-slate-700">
-            {state.classGroups.map((g) => <option key={g.id} value={g.id}>{g.code} — {g.name}</option>)}
+          <select required value={assignForm.classGroupId} onChange={(e) => setAssignForm({ ...assignForm, classGroupId: e.target.value })} className="w-full rounded-lg border px-3 py-2 dark:bg-slate-900 dark:border-slate-700">
+            {classGroupPool.map((g) => <option key={g.id} value={g.id}>{g.code} — {g.name}</option>)}
           </select>
-          <select value={assignForm.facultyId} onChange={(e) => setAssignForm({ ...assignForm, facultyId: e.target.value })} className="w-full rounded-lg border px-3 py-2 dark:bg-slate-900 dark:border-slate-700">
-            {state.faculty.map((f) => <option key={f.id} value={f.id}>{f.fullName}</option>)}
+          <select required value={assignForm.facultyId} onChange={(e) => setAssignForm({ ...assignForm, facultyId: e.target.value })} className="w-full rounded-lg border px-3 py-2 dark:bg-slate-900 dark:border-slate-700">
+            <option value="">— Select Faculty —</option>
+            {facultyPool.map((f) => <option key={f.id} value={f.id}>{f.fullName}</option>)}
           </select>
           <select value={assignForm.assignmentRole} onChange={(e) => setAssignForm({ ...assignForm, assignmentRole: e.target.value })} className="w-full rounded-lg border px-3 py-2 dark:bg-slate-900 dark:border-slate-700">
             <option value="PRIMARY">Primary Tutor</option>

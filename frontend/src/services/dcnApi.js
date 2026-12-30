@@ -77,6 +77,7 @@ export const dcnApi = {
 
   // Admissions & Tutors
   listAdmissions: () => axios.get(`${API}/admissions`, opts).then(unwrap),
+  listTutorAssignments: () => axios.get(`${API}/tutor-assignments`, opts).then(unwrap),
   assignTutor: (payload) => axios.post(`${API}/tutor-assignments`, payload, opts).then(unwrap),
   listClassCommittees: () => axios.get(`${API}/class-committees`, opts).then(unwrap),
   createClassCommittee: (payload) => axios.post(`${API}/class-committees`, payload, opts).then(unwrap),

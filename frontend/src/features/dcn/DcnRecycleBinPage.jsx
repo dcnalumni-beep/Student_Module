@@ -24,6 +24,7 @@ export function DcnRecycleBinPage() {
   const state = useDcnState();
   const [confirmPurge, setConfirmPurge] = useState(null);
   const [liveItems, setLiveItems] = useState([]);
+  const [liveDeletePolicy, setLiveDeletePolicy] = useState('ADMIN_ONLY');
   const [loading, setLoading] = useState(!isDemoSession);
   const [loadErr, setLoadErr] = useState('');
 
@@ -32,7 +33,16 @@ export function DcnRecycleBinPage() {
     setLoading(true);
     setLoadErr('');
     try {
-      const rows = await dcnApi.listRecycleBin();
+      const reqs = [dcnApi.listRecycleBin()];
+      if (['ADMIN', 'HOD'].includes(user?.role)) reqs.push(dcnApi.listSettings().catch(() => []));
+      const [rows, settingsRows] = await Promise.all(reqs);
+      const policyRow = (settingsRows || []).find((s) => s.setting_key === 'permanentDeletePolicy');
+      if (policyRow) {
+        const val = typeof policyRow.setting_value === 'string'
+          ? JSON.parse(policyRow.setting_value)
+          : policyRow.setting_value;
+        if (val) setLiveDeletePolicy(val);
+      }
       const normalized = (rows || []).map((r) => ({
         binId: r.id,
         deletedBy: r.deleted_by || '—',
@@ -67,9 +77,10 @@ export function DcnRecycleBinPage() {
     return [];
   }, [isDemoSession, liveItems, state.recycleBin, user, assignedClassIds]);
 
+  const deletePolicy = isDemoSession ? state.settings.permanentDeletePolicy : liveDeletePolicy;
   const canRestore = ['ADMIN', 'HOD'].includes(user?.role);
   const canPurge =
-    state.settings.permanentDeletePolicy === 'HOD_AND_ADMIN'
+    deletePolicy === 'HOD_AND_ADMIN'
       ? ['ADMIN', 'HOD'].includes(user?.role)
       : user?.role === 'ADMIN';
 
@@ -126,7 +137,7 @@ export function DcnRecycleBinPage() {
         <StatCard title="Restore Authority" value="Admin / HOD" subtitle="Configurable policy" icon={RotateCcw} color="emerald" />
         <StatCard
           title="Permanent Delete"
-          value={state.settings.permanentDeletePolicy === 'HOD_AND_ADMIN' ? 'Admin & HOD' : 'Admin Only'}
+          value={deletePolicy === 'HOD_AND_ADMIN' ? 'Admin & HOD' : 'Admin Only'}
           subtitle={state.settings.recycleBinRetentionDays ? `${state.settings.recycleBinRetentionDays}-day retention` : 'Manual purge only'}
           icon={AlertTriangle}
           color="amber"

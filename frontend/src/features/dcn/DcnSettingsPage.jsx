@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Settings, Shield, Users, History, Plus, RefreshCw } from 'lucide-react';
+import { Settings, Shield, Users, History, Plus, RefreshCw, Lock } from 'lucide-react';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
+import { Modal } from '../../components/ui/Modal';
 import { Tabs } from '../../components/ui/Tabs';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
@@ -25,15 +26,18 @@ export function DcnSettingsPage() {
   const [liveGroups, setLiveGroups] = useState([]);
   const [liveUsers, setLiveUsers] = useState([]);
   const [liveLogs, setLiveLogs] = useState([]);
+  const [liveSensitiveLogs, setLiveSensitiveLogs] = useState([]);
   const [loadErr, setLoadErr] = useState('');
+  const [userModalOpen, setUserModalOpen] = useState(false);
+  const [userForm, setUserForm] = useState({ email: '', firstName: '', lastName: '', roleCode: 'TUTOR', password: '' });
 
   const fetchLive = useCallback(async () => {
     if (isDemoSession) return;
     setLoadErr('');
     try {
-      const reqs = [dcnApi.listSettings(), dcnApi.listClassGroups(), dcnApi.listAuditLogs()];
+      const reqs = [dcnApi.listSettings(), dcnApi.listClassGroups(), dcnApi.listAuditLogs(), dcnApi.listSensitiveAccessLogs().catch(() => [])];
       if (isAdmin) reqs.push(dcnApi.listUsers());
-      const [sRows, cg, aud, usr] = await Promise.all(reqs);
+      const [sRows, cg, aud, sal, usr] = await Promise.all(reqs);
       const map = {};
       for (const r of sRows || []) {
         map[r.setting_key] = typeof r.setting_value === 'string' ? JSON.parse(r.setting_value) : r.setting_value;
@@ -41,6 +45,7 @@ export function DcnSettingsPage() {
       setLiveSettings({ ...state.settings, ...map });
       setLiveGroups((cg || []).map((g) => ({ id: g.id, code: g.code, name: g.name, yearOfStudy: g.year_of_study, batch: g.academic_batch })));
       setLiveLogs((aud || []).map((l) => ({ id: l.id, module: l.module, action: l.action, actorName: l.actor_name, actorRole: l.actor_role, summary: l.summary, at: l.created_at })));
+      setLiveSensitiveLogs((sal || []).map((s) => ({ id: s.id, actorName: s.actor_name, actorRole: s.actor_role, studentId: s.student_id, fieldOrAsset: s.field_or_asset, accessType: s.access_type, reason: s.access_reason, at: s.created_at })));
       if (usr) setLiveUsers((usr || []).map((u) => ({ id: u.id, username: u.email, fullName: `${u.first_name || ''} ${u.last_name || ''}`.trim(), role: u.role_code, status: u.status })));
     } catch (err) {
       setLoadErr(extractApiError(err, 'Failed to load settings from MySQL.'));
@@ -57,6 +62,23 @@ export function DcnSettingsPage() {
   const [tab, setTab] = useState('policies');
   const [newGroup, setNewGroup] = useState({ code: '', name: '', yearOfStudy: 1, section: 'B', batch: '2026–2029' });
   const [moeLabel, setMoeLabel] = useState(activeSettings.moeLabel || '');
+
+  useEffect(() => {
+    if (activeSettings?.moeLabel) setMoeLabel(activeSettings.moeLabel);
+  }, [activeSettings?.moeLabel]);
+
+  const handleCreateUser = async (e) => {
+    e.preventDefault();
+    try {
+      await dcnApi.createUser(userForm);
+      await fetchLive();
+      notify.success(`Created account ${userForm.email} (${userForm.roleCode}).`);
+      setUserModalOpen(false);
+      setUserForm({ email: '', firstName: '', lastName: '', roleCode: 'TUTOR', password: '' });
+    } catch (err) {
+      notify.error(extractApiError(err, 'Failed to create user account.'));
+    }
+  };
 
   const handleToggle = async (key, val) => {
     try {
@@ -123,6 +145,7 @@ export function DcnSettingsPage() {
           ...(isAdmin || isDemoSession ? [{ id: 'accounts', label: 'User Accounts', icon: Users, count: activeUsers.length }] : []),
           { id: 'permissions', label: 'Role Matrix', icon: Shield },
           { id: 'audit', label: 'Activity History', icon: History, count: activeLogs.length },
+          ...(!isDemoSession ? [{ id: 'sensitive-audit', label: 'Sensitive Access', icon: Lock, count: liveSensitiveLogs.length }] : []),
         ]}
         activeTab={tab}
         onChange={setTab}
@@ -221,36 +244,52 @@ export function DcnSettingsPage() {
       )}
 
       {tab === 'accounts' && (
-        <Card className="overflow-hidden">
-          <table className="w-full text-left border-collapse text-sm">
-            <thead>
-              <tr className="bg-slate-50 dark:bg-slate-800/70 border-b text-xs uppercase text-slate-500">
-                <th className="py-3 px-4">Username</th>
-                <th className="py-3 px-4">Name</th>
-                <th className="py-3 px-4">Role</th>
-                <th className="py-3 px-4">Status</th>
-                {isAdmin && <th className="py-3 px-4 text-right">Action</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {activeUsers.map((acc) => (
-                <tr key={acc.id}>
-                  <td className="py-3 px-4 font-mono text-xs">{acc.username}</td>
-                  <td className="py-3 px-4 font-medium">{acc.fullName}</td>
-                  <td className="py-3 px-4"><Badge variant="blue" size="xs">{acc.role}</Badge></td>
-                  <td className="py-3 px-4"><Badge variant={acc.status === 'ACTIVE' ? 'success' : 'danger'} size="xs">{acc.status}</Badge></td>
-                  {isAdmin && (
-                    <td className="py-3 px-4 text-right">
-                      <Button variant="outline" size="xs" onClick={() => handleToggleUserStatus(acc)}>
-                        {acc.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
-                      </Button>
-                    </td>
-                  )}
+        <div className="space-y-4">
+          {isAdmin && !isDemoSession && (
+            <div className="flex justify-end">
+              <Button variant="primary" size="sm" icon={Plus} onClick={() => setUserModalOpen(true)}>
+                Add User Account
+              </Button>
+            </div>
+          )}
+          <Card className="overflow-hidden">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="bg-slate-50 dark:bg-slate-800/70 border-b text-xs uppercase text-slate-500">
+                  <th className="py-3 px-4">Username / Email</th>
+                  <th className="py-3 px-4">Name</th>
+                  <th className="py-3 px-4">Role</th>
+                  <th className="py-3 px-4">Status</th>
+                  {isAdmin && <th className="py-3 px-4 text-right">Action</th>}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                {activeUsers.map((acc) => {
+                  const isProtected = acc.role === 'SUPER_ADMIN';
+                  return (
+                    <tr key={acc.id}>
+                      <td className="py-3 px-4 font-mono text-xs">{acc.username}</td>
+                      <td className="py-3 px-4 font-medium">{acc.fullName}</td>
+                      <td className="py-3 px-4"><Badge variant={isProtected ? 'navy' : 'blue'} size="xs">{acc.role}</Badge></td>
+                      <td className="py-3 px-4"><Badge variant={acc.status === 'ACTIVE' ? 'success' : 'danger'} size="xs">{acc.status}</Badge></td>
+                      {isAdmin && (
+                        <td className="py-3 px-4 text-right">
+                          {isProtected ? (
+                            <span className="text-[11px] text-slate-400">Protected</span>
+                          ) : (
+                            <Button variant="outline" size="xs" onClick={() => handleToggleUserStatus(acc)}>
+                              {acc.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                            </Button>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </Card>
+        </div>
       )}
 
       {tab === 'permissions' && (
@@ -303,6 +342,54 @@ export function DcnSettingsPage() {
           </div>
         </Card>
       )}
+      {tab === 'sensitive-audit' && !isDemoSession && (
+        <Card className="overflow-hidden">
+          <CardHeader>
+            <CardTitle>Sensitive PII &amp; Private Photo Access Log</CardTitle>
+            <CardDescription>Immutable record of reveals and parent-photo views (never logs plaintext values).</CardDescription>
+          </CardHeader>
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-[520px] overflow-auto">
+            {liveSensitiveLogs.length === 0 ? (
+              <p className="py-10 text-center text-sm text-slate-500">No sensitive reveal or parent-photo accesses logged yet.</p>
+            ) : liveSensitiveLogs.map((s) => (
+              <div key={s.id} className="px-4 py-3 text-xs sm:text-sm flex flex-wrap justify-between gap-2">
+                <div>
+                  <span className="font-semibold text-[#0F172A] dark:text-white">{s.accessType}</span>
+                  <span className="text-slate-500 ml-2">{s.fieldOrAsset} • Student ID #{s.studentId}</span>
+                  <p className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
+                    By {s.actorName} ({s.actorRole}){s.reason ? ` — ${s.reason}` : ''}
+                  </p>
+                </div>
+                <span className="font-mono text-xs text-slate-400">{new Date(s.at).toLocaleString('en-GB')}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      <Modal
+        isOpen={userModalOpen}
+        onClose={() => setUserModalOpen(false)}
+        title="Add Institutional User Account"
+        description="Creates an active DCN account (bcrypt-hashed password; policy enforced by backend)."
+        footer={<><Button variant="outline" size="sm" onClick={() => setUserModalOpen(false)}>Cancel</Button><Button type="submit" form="dcn-create-user-form" variant="primary" size="sm">Create Account</Button></>}
+      >
+        <form id="dcn-create-user-form" onSubmit={handleCreateUser} className="space-y-3 text-sm">
+          <div className="grid grid-cols-2 gap-3">
+            <input required placeholder="First Name *" value={userForm.firstName} onChange={(e) => setUserForm({ ...userForm, firstName: e.target.value })} className="rounded-lg border px-3 py-2 dark:bg-slate-900 dark:border-slate-700" />
+            <input required placeholder="Last Name *" value={userForm.lastName} onChange={(e) => setUserForm({ ...userForm, lastName: e.target.value })} className="rounded-lg border px-3 py-2 dark:bg-slate-900 dark:border-slate-700" />
+          </div>
+          <input type="email" required placeholder="Institutional Email *" value={userForm.email} onChange={(e) => setUserForm({ ...userForm, email: e.target.value })} className="w-full rounded-lg border px-3 py-2 font-mono dark:bg-slate-900 dark:border-slate-700" />
+          <select value={userForm.roleCode} onChange={(e) => setUserForm({ ...userForm, roleCode: e.target.value })} className="w-full rounded-lg border px-3 py-2 dark:bg-slate-900 dark:border-slate-700">
+            <option value="ADMIN">ADMIN — Department Administrator</option>
+            <option value="HOD">HOD — Head of Department</option>
+            <option value="TUTOR">TUTOR — Class Tutor</option>
+            <option value="FACULTY">FACULTY — Teaching Faculty</option>
+            <option value="STUDENT">STUDENT — Enrolled Student</option>
+          </select>
+          <input type="password" required placeholder="Temporary Password (8+ chars, Aa1!) *" value={userForm.password} onChange={(e) => setUserForm({ ...userForm, password: e.target.value })} className="w-full rounded-lg border px-3 py-2 dark:bg-slate-900 dark:border-slate-700" />
+        </form>
+      </Modal>
     </div>
   );
 }

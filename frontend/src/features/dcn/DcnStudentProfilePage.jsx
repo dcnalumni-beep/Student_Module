@@ -91,6 +91,7 @@ export function DcnStudentProfilePage() {
   const { notify } = useNotification();
   const state = useDcnState();
   const [liveStudent, setLiveStudent] = useState(null);
+  const [liveWardMeetings, setLiveWardMeetings] = useState([]);
   const [liveLoading, setLiveLoading] = useState(!isDemoSession);
   const [liveError, setLiveError] = useState('');
 
@@ -108,6 +109,11 @@ export function DcnStudentProfilePage() {
 
   const decoded = decodeURIComponent(studentId || '');
 
+  const refreshLiveProfile = () => {
+    if (isDemoSession || !decoded) return Promise.resolve();
+    return dcnApi.getStudentById(decoded).then((data) => setLiveStudent(data));
+  };
+
   useEffect(() => {
     let active = true;
     if (isDemoSession || !decoded) {
@@ -120,6 +126,23 @@ export function DcnStudentProfilePage() {
       .getStudentById(decoded)
       .then((data) => {
         if (active) setLiveStudent(data);
+        if (active && ['HOD', 'TUTOR'].includes(user?.role)) {
+          dcnApi.listWardMeetings()
+            .then((wm) => {
+              if (!active) return;
+              const mine = (wm || [])
+                .filter((w) => String(w.student_id) === String(data?.id))
+                .map((w) => ({
+                  id: w.id,
+                  meetingDate: String(w.meeting_date || '').slice(0, 10),
+                  purpose: w.purpose,
+                  followUpStatus: w.follow_up_status,
+                  confidentialDiscussion: w.confidential_discussion,
+                }));
+              setLiveWardMeetings(mine);
+            })
+            .catch(() => { if (active) setLiveWardMeetings([]); });
+        }
       })
       .catch((err) => {
         if (active) {
@@ -131,7 +154,7 @@ export function DcnStudentProfilePage() {
         if (active) setLiveLoading(false);
       });
     return () => { active = false; };
-  }, [isDemoSession, decoded]);
+  }, [isDemoSession, decoded, user?.role]);
 
   const rawStudent = useMemo(
     () => (isDemoSession
@@ -202,8 +225,15 @@ export function DcnStudentProfilePage() {
 
   const normalizedRaw = normalizeStudent62(rawStudent);
   const student = isDemoSession ? applyStudentPrivacyMask(rawStudent, state, user) : normalizedRaw;
-  const classGroup = state.classGroups.find((c) => String(c.id) === String(student.classGroupId));
-  const activeTutor = getActiveTutorForClass(state, student.classGroupId);
+  const classGroup = isDemoSession
+    ? state.classGroups.find((c) => String(c.id) === String(student.classGroupId))
+    : (rawStudent.classCode ? { code: rawStudent.classCode, name: rawStudent.className || '' } : null);
+  const tutorDisplayName = isDemoSession
+    ? (getActiveTutorForClass(state, student.classGroupId)?.faculty?.fullName || 'Unassigned')
+    : (rawStudent.tutorName || 'Unassigned');
+  const tutorDisplayContact = isDemoSession
+    ? (getActiveTutorForClass(state, student.classGroupId)?.faculty?.phone || getActiveTutorForClass(state, student.classGroupId)?.faculty?.email || '—')
+    : (rawStudent.tutorContact || '—');
 
   const canEdit = isDemoSession
     ? canEditStudentRecord(state, user, rawStudent)
@@ -213,7 +243,9 @@ export function DcnStudentProfilePage() {
     : ['ADMIN', 'HOD', 'TUTOR', 'STUDENT'].includes(user?.role);
   const canVerify = ['ADMIN', 'HOD'].includes(user?.role) || (user?.role === 'TUTOR' && canEdit);
   const showConfidentialWard = canViewWardMeetings(state, user, student.classGroupId);
-  const wardMeetings = showConfidentialWard && isDemoSession ? state.wardMeetings.filter((w) => w.studentId === student.id) : [];
+  const wardMeetings = showConfidentialWard
+    ? (isDemoSession ? state.wardMeetings.filter((w) => w.studentId === student.id) : liveWardMeetings)
+    : [];
 
   const handleReveal = async (fieldName) => {
     try {
@@ -275,6 +307,7 @@ export function DcnStudentProfilePage() {
           confirmedValue: verifyValue,
           notes: verifyNote,
         });
+        await refreshLiveProfile();
       }
       notify.success(`Confirmed [${colMeta?.excel || verifyField}]. Original value preserved.`);
       setVerifyOpen(false);
@@ -460,10 +493,10 @@ export function DcnStudentProfilePage() {
             <SheetField label="Student Mobile" value={student.studentMobile} />
             <SheetField label="Other Mobile / Phone (R/O)" value={student.otherMobilePhone} />
             <div className="col-span-2"><SheetField label="Occupation & Annual Income" value={student.occupationAndIncome} /></div>
-            <SheetField label="Current Class Tutor" value={activeTutor?.faculty?.fullName || 'Unassigned'} />
+            <SheetField label="Current Class Tutor" value={tutorDisplayName} />
             <SheetField
               label="Tutor Contact"
-              value={isStudentRole ? 'Via Department Office' : (activeTutor?.faculty?.phone || activeTutor?.faculty?.email || '—')}
+              value={isStudentRole ? 'Via Department Office' : tutorDisplayContact}
             />
           </div>
         </section>

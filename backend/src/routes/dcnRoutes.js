@@ -57,6 +57,7 @@ router.post('/students', requireDcnRoles(DCN_ROLES.ADMIN, DCN_ROLES.TUTOR), vali
 router.get('/admissions', requireDcnRoles(DCN_ROLES.ADMIN, DCN_ROLES.HOD, DCN_ROLES.TUTOR), ctrl.listDcnAdmissions);
 
 // Tutor Management (Class Committee vs Confidential Ward Meetings strictly separated!)
+router.get('/tutor-assignments', requireDcnRoles(DCN_ROLES.ADMIN, DCN_ROLES.HOD, DCN_ROLES.TUTOR), ctrl.listTutorAssignments);
 router.post('/tutor-assignments', requireDcnRoles(DCN_ROLES.ADMIN, DCN_ROLES.HOD), validate(v.tutorAssignmentSchema), ctrl.assignTutor);
 router.get('/class-committees', requireDcnRoles(DCN_ROLES.ADMIN, DCN_ROLES.HOD, DCN_ROLES.TUTOR), ctrl.listClassCommittees);
 router.post('/class-committees', requireDcnRoles(DCN_ROLES.ADMIN, DCN_ROLES.HOD, DCN_ROLES.TUTOR), validate(v.classCommitteeSchema), ctrl.createClassCommittee);

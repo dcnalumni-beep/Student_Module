@@ -387,7 +387,52 @@ async function getDcnStudentById(req, res, next) {
       return res.status(403).json({ success: false, statusCode: 403, error: { code: 'FORBIDDEN', message: 'Access denied: not authorized to view this student record.' } });
     }
     const adminAllowComm = req.dcnRole === 'ADMIN' ? await isAdminCommunityIncomeAllowed() : false;
-    return res.json({ success: true, statusCode: 200, data: redactConfidentialStudentFields(mapped, req.dcnRole, { adminCanViewCommunityIncome: adminAllowComm }), meta: { requestId: req.id } });
+    const redacted = redactConfidentialStudentFields(mapped, req.dcnRole, { adminCanViewCommunityIncome: adminAllowComm });
+
+    // Enrich with live class group, active tutor, verification history (and original values for authorized reviewers)
+    try {
+      const [cgRows] = await query('SELECT code, name FROM `dcn_class_groups` WHERE id = ? LIMIT 1;', [mapped.classGroupId]);
+      if (cgRows.length) {
+        redacted.classCode = cgRows[0].code;
+        redacted.className = cgRows[0].name;
+      }
+      const [taRows] = await query(
+        `SELECT f.full_name, f.phone, f.email
+         FROM \`dcn_tutor_assignments\` ta JOIN \`dcn_faculty\` f ON f.id = ta.faculty_id
+         WHERE ta.class_group_id = ? AND ta.is_active = 1 AND f.deleted_at IS NULL
+         ORDER BY FIELD(ta.assignment_role, 'PRIMARY', 'CO_TUTOR'), ta.id DESC LIMIT 1;`,
+        [mapped.classGroupId]
+      );
+      if (taRows.length) {
+        redacted.tutorName = taRows[0].full_name;
+        redacted.tutorContact = req.dcnRole === 'STUDENT' ? 'Via Department Office' : (taRows[0].phone || taRows[0].email || '');
+      }
+      if (['ADMIN', 'HOD', 'TUTOR'].includes(req.dcnRole)) {
+        const [fvRows] = await query(
+          `SELECT id, field_name AS fieldName, excel_column AS excelColumn, original_value AS originalValue,
+                  confirmed_value AS confirmedValue, verification_status AS verificationStatus,
+                  verification_notes AS verificationNotes, verified_by_name AS verifiedBy, verified_at AS verifiedAt
+           FROM \`dcn_student_field_verifications\` WHERE student_id = ? ORDER BY id DESC;`,
+          [mapped.id]
+        );
+        redacted.fieldVerifications = fvRows || [];
+        const [origRows] = await query('SELECT original_values_json FROM `dcn_students` WHERE id = ? LIMIT 1;', [mapped.id]);
+        if (origRows.length && origRows[0].original_values_json) {
+          const origParsed = parseJsonSafe(origRows[0].original_values_json, {});
+          // Keep encrypted sensitive fields out of unrevealed originalValues snapshot
+          if (origParsed && typeof origParsed === 'object') {
+            delete origParsed['Aadhaar Number'];
+            delete origParsed['Bank A/c No.'];
+            delete origParsed['Bank / Branch & IFSC Code'];
+          }
+          redacted.originalValues = origParsed;
+        }
+      }
+    } catch {
+      // Non-blocking enrichment
+    }
+
+    return res.json({ success: true, statusCode: 200, data: redacted, meta: { requestId: req.id } });
   } catch (err) { return handleDbError(err, res, req, next, 'Student Profile'); }
 }
 
@@ -826,6 +871,29 @@ async function deleteFaculty(req, res, next) {
   catch (err) { return handleDbError(err, res, req, next, 'Faculty'); }
 }
 
+async function listTutorAssignments(req, res, next) {
+  try {
+    if (!(await tableExists('dcn_tutor_assignments'))) return respondMigrationPending(res, req, 'Tutor Assignments');
+    let sql = `SELECT ta.id, ta.faculty_id AS facultyId, f.full_name AS facultyName, f.phone AS facultyPhone, f.email AS facultyEmail,
+                      ta.class_group_id AS classGroupId, cg.code AS classCode, cg.name AS className,
+                      ta.assignment_role AS assignmentRole, ta.effective_from AS effectiveFrom,
+                      ta.effective_to AS effectiveTo, ta.is_active AS isActive, ta.change_reason AS changeReason
+               FROM \`dcn_tutor_assignments\` ta
+               JOIN \`dcn_faculty\` f ON f.id = ta.faculty_id
+               JOIN \`dcn_class_groups\` cg ON cg.id = ta.class_group_id`;
+    const params = [];
+    if (req.dcnRole === 'TUTOR') {
+      const ids = getAssignedClassIds(req);
+      if (!ids.length) return res.json({ success: true, statusCode: 200, data: [], meta: { count: 0, requestId: req.id } });
+      sql += ` WHERE ta.class_group_id IN (${ids.map(() => '?').join(',')})`;
+      params.push(...ids);
+    }
+    sql += ' ORDER BY ta.is_active DESC, ta.id DESC LIMIT 200;';
+    const [rows] = await query(sql, params);
+    return res.json({ success: true, statusCode: 200, data: rows, meta: { count: rows.length, requestId: req.id } });
+  } catch (err) { return handleDbError(err, res, req, next, 'Tutor Assignments'); }
+}
+
 async function assignTutor(req, res, next) {
   try {
     const authPolicy = await dcnService.getSettingValue('tutorAssignmentAuthority', 'HOD_PRIMARY_ADMIN_BACKUP');
@@ -1252,6 +1320,7 @@ module.exports = {
   createFaculty,
   updateFaculty,
   deleteFaculty,
+  listTutorAssignments,
   assignTutor,
   listDcnAdmissions,
   listDcnLabs,

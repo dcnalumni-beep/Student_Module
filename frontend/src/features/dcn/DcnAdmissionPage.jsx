@@ -25,12 +25,18 @@ export function DcnAdmissionPage() {
   const state = useDcnState();
   const [liveStudents, setLiveStudents] = useState([]);
   const [liveGroups, setLiveGroups] = useState([]);
+  const [liveAdmissions, setLiveAdmissions] = useState([]);
 
   const fetchLive = useCallback(async () => {
     if (isDemoSession) return;
     try {
-      const [stuRows, grpRows] = await Promise.all([dcnApi.listStudents(), dcnApi.listClassGroups()]);
+      const [stuRows, grpRows, admRows] = await Promise.all([
+        dcnApi.listStudents(),
+        dcnApi.listClassGroups(),
+        dcnApi.listAdmissions().catch(() => []),
+      ]);
       setLiveStudents(stuRows || []);
+      setLiveAdmissions(admRows || []);
       setLiveGroups((grpRows || []).map((g) => ({
         id: g.id, code: g.code, name: g.name, yearOfStudy: g.year_of_study, batch: g.academic_batch,
       })));
@@ -141,8 +147,8 @@ export function DcnAdmissionPage() {
       >
         {canCreate && (
           <Button variant="primary" size="sm" icon={UserPlus} onClick={() => {
-            const firstGrp = allowedClasses[0] || state.classGroups[0];
-            setForm((f) => ({ ...f, classGroupId: firstGrp?.id || 'CG-1A' }));
+            const firstGrp = allowedClasses[0] || classGroups[0];
+            setForm((f) => ({ ...f, classGroupId: firstGrp?.id || '' }));
             setIsOpen(true);
           }}>
             New Admission Entry
@@ -150,7 +156,7 @@ export function DcnAdmissionPage() {
         )}
       </PageHeader>
 
-      <DemoBanner message="Intake numbers reflect the visible DCN Student Database (DEMO rows labelled clearly)." />
+      {isDemoSession && <DemoBanner message="Intake numbers reflect the visible DCN Student Database (DEMO rows labelled clearly)." />}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard title="Total Admissions" value={intakeStats.total} subtitle="Linked to central database" icon={UserPlus} color="brand" />
@@ -192,12 +198,18 @@ export function DcnAdmissionPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {rows.map((s) => (
+              {rows.map((s) => {
+                const admRow = liveAdmissions.find((a) => String(a.student_id) === String(s.id));
+                const name = s.studentName || s.fullName || '—';
+                const prior = s.admissionType === 'LATERAL_ENTRY'
+                  ? (s.hsc?.school || s.hsc?.percent || s.previousEducation?.twelfthBoard || s.previousEducation?.twelfthSchool || '12th / ITI')
+                  : (s.sslc?.school || s.sslc?.percent || s.previousEducation?.tenthBoard || s.previousEducation?.tenthSchool || '10th SSLC');
+                return (
                 <tr key={s.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-                  <td className="py-3 px-4 font-mono text-xs">{s.admissionNumber || '—'}</td>
-                  <td className="py-3 px-4 font-mono text-xs font-semibold text-blue-700 dark:text-blue-400">{s.registerNumber}</td>
+                  <td className="py-3 px-4 font-mono text-xs">{admRow?.admission_number || s.admissionNumber || s.sourceSerialNo || '—'}</td>
+                  <td className="py-3 px-4 font-mono text-xs font-semibold text-blue-700 dark:text-blue-400">{s.rollNo || s.registerNumber}</td>
                   <td className="py-3 px-4 font-medium flex items-center gap-2">
-                    <span>{s.fullName}</span>
+                    <span>{name}</span>
                     {s.isDemoData && <DemoBadge label="DEMO" />}
                   </td>
                   <td className="py-3 px-4">
@@ -206,16 +218,13 @@ export function DcnAdmissionPage() {
                     </Badge>
                   </td>
                   <td className="py-3 px-4 text-xs">Year {s.yearOfStudy} &bull; {s.academicBatch}</td>
-                  <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-400">
-                    {s.admissionType === 'LATERAL_ENTRY'
-                      ? s.previousEducation?.twelfthBoard || s.previousEducation?.twelfthSchool || '12th / ITI'
-                      : s.previousEducation?.tenthBoard || s.previousEducation?.tenthSchool || '10th SSLC'}
-                  </td>
+                  <td className="py-3 px-4 text-xs text-slate-600 dark:text-slate-400">{prior}</td>
                   <td className="py-3 px-4 text-right">
                     <Button variant="outline" size="xs" icon={Eye} onClick={() => navigate(`/students/${s.id}`)}>Open</Button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

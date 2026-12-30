@@ -597,8 +597,8 @@ async function listDcnUsers() {
   const [rows] = await query(
     `SELECT u.id, u.email, u.first_name, u.last_name, u.phone_number, u.status, u.last_login_at, u.created_at, r.code AS role_code, r.name AS role_name
      FROM \`users\` u JOIN \`roles\` r ON r.id = u.role_id
-     WHERE u.deleted_at IS NULL AND r.code IN ('ADMIN','HOD','TUTOR','FACULTY','STUDENT')
-     ORDER BY u.id DESC LIMIT 200;`
+     WHERE u.deleted_at IS NULL AND r.code IN ('SUPER_ADMIN','ADMIN','HOD','TUTOR','FACULTY','STUDENT')
+     ORDER BY FIELD(r.code,'SUPER_ADMIN','ADMIN','HOD','TUTOR','FACULTY','STUDENT'), u.id DESC LIMIT 200;`
   );
   return rows;
 }
@@ -704,6 +704,7 @@ async function getDashboardSummary(scopeClassIds = null) {
     : await query('SELECT COUNT(*) AS total FROM `dcn_higher_studies`;');
   const [[iv]] = await query('SELECT COUNT(*) AS total FROM `dcn_industrial_visits`;');
   const [[ti]] = await query('SELECT COUNT(*) AS total FROM `dcn_technical_items`;');
+  const [[ib]] = await query('SELECT COUNT(*) AS total FROM `dcn_import_batches`;');
   return {
     students: {
       total: Number(stu.total || 0),
@@ -726,6 +727,7 @@ async function getDashboardSummary(scopeClassIds = null) {
     higherStudiesTotal: Number(hs.total || 0),
     industrialVisitsTotal: Number(iv.total || 0),
     technicalItemsTotal: Number(ti.total || 0),
+    importBatchesTotal: Number(ib.total || 0),
   };
 }
 

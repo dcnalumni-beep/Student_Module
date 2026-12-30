@@ -23,6 +23,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Modal } from '../../components/ui/Modal';
 import { DataTable } from '../../components/ui/DataTable';
 import { DemoBanner, DemoBadge } from '../../components/ui/DemoBanner';
+import { PrivateStudentPhoto } from '../../components/ui/PrivateStudentPhoto';
 import { useAuth } from '../../context/AuthContext';
 import { useNotification } from '../../context/NotificationContext';
 import { dcnApi, extractApiError } from '../../services/dcnApi';
@@ -56,6 +57,8 @@ export function DcnStudentDatabasePage() {
   const csvRef = useRef(null);
   const [liveStudents, setLiveStudents] = useState([]);
   const [liveGroups, setLiveGroups] = useState([]);
+  const [liveTutorAssignments, setLiveTutorAssignments] = useState([]);
+  const [liveImportBatchCount, setLiveImportBatchCount] = useState(0);
   const [liveLoading, setLiveLoading] = useState(!isDemoSession);
   const [liveErr, setLiveErr] = useState('');
 
@@ -64,10 +67,10 @@ export function DcnStudentDatabasePage() {
     setLiveLoading(true);
     setLiveErr('');
     try {
-      const [stuRows, grpRows] = await Promise.all([
-        dcnApi.listStudents(),
-        dcnApi.listClassGroups(),
-      ]);
+      const reqs = [dcnApi.listStudents(), dcnApi.listClassGroups()];
+      if (['ADMIN', 'HOD', 'TUTOR'].includes(user?.role)) reqs.push(dcnApi.listTutorAssignments());
+      if (user?.role !== 'STUDENT') reqs.push(dcnApi.getDashboardSummary());
+      const [stuRows, grpRows, taRows, summary] = await Promise.all(reqs);
       setLiveStudents(stuRows || []);
       setLiveGroups((grpRows || []).map((g) => ({
         id: g.id,
@@ -77,13 +80,19 @@ export function DcnStudentDatabasePage() {
         section: g.section_label,
         batch: g.academic_batch,
       })));
+      setLiveTutorAssignments(Array.isArray(taRows) ? taRows : []);
+      if (summary && typeof summary.importBatchesTotal === 'number') {
+        setLiveImportBatchCount(summary.importBatchesTotal);
+      } else if (taRows && typeof taRows.importBatchesTotal === 'number') {
+        setLiveImportBatchCount(taRows.importBatchesTotal);
+      }
     } catch (err) {
       setLiveErr(extractApiError(err, 'Failed to load students from MySQL.'));
       setLiveStudents([]);
     } finally {
       setLiveLoading(false);
     }
-  }, [isDemoSession]);
+  }, [isDemoSession, user?.role]);
 
   useEffect(() => {
     fetchLive();
@@ -154,11 +163,20 @@ export function DcnStudentDatabasePage() {
     setFormOpen(true);
   };
 
-  const openEditModal = (rawStudent) => {
-    // Load unmasked values from raw store ONLY for editing authorized class records
-    const full = state.students.find((x) => x.id === rawStudent.id) || rawStudent;
-    setFormInit({ ...makeEmptyStudentForm62(state.classGroups[0]), ...full });
-    setFormOpen(true);
+  const openEditModal = async (rawStudent) => {
+    if (isDemoSession) {
+      const full = state.students.find((x) => x.id === rawStudent.id) || rawStudent;
+      setFormInit({ ...makeEmptyStudentForm62(classGroups[0]), ...full });
+      setFormOpen(true);
+      return;
+    }
+    try {
+      const fresh = await dcnApi.getStudentById(rawStudent.id);
+      setFormInit({ ...makeEmptyStudentForm62(classGroups[0]), ...(fresh || rawStudent) });
+      setFormOpen(true);
+    } catch (err) {
+      notify.error(extractApiError(err, 'Unable to load student details for editing.'));
+    }
   };
 
   const handleSave = async (payload) => {
@@ -230,7 +248,7 @@ export function DcnStudentDatabasePage() {
   const handleImportCsv = (file) => {
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       const lines = String(reader.result || '').replace(/\r/g, '').split('\n').map((l) => l.trim()).filter(Boolean);
       if (lines.length < 2) {
         notify.error('CSV must include a header row and at least one student row.');
@@ -243,76 +261,86 @@ export function DcnStudentDatabasePage() {
         const [reg, roll, name, genderRaw, yearRaw, admRaw, email, phone, parentName, parentPhone] = cols;
         if ((!reg && !roll) || !name) { skipped++; continue; }
         const yearNum = [1, 2, 3].includes(parseInt(yearRaw, 10)) ? parseInt(yearRaw, 10) : 1;
-        const grp = state.classGroups.find((c) => c.yearOfStudy === yearNum) || editableClassGroups[0] || state.classGroups[0];
+        const grp = classGroups.find((c) => Number(c.yearOfStudy) === yearNum) || editableClassGroups[0] || classGroups[0];
+        const payload = {
+          ...makeEmptyStudentForm62(grp),
+          registerNumber: reg || extractRollToken(roll),
+          rollNo: roll || reg,
+          studentName: name,
+          fullName: name,
+          gender: String(genderRaw || '').toUpperCase().startsWith('F') ? 'Female' : String(genderRaw || '').toUpperCase().startsWith('M') ? 'Male' : '',
+          classGroupId: grp.id,
+          yearOfStudy: grp.yearOfStudy,
+          academicBatch: grp.batch,
+          admissionType: String(admRaw || '').toUpperCase().includes('LAT') ? 'LATERAL_ENTRY' : 'REGULAR',
+          emailId: email || '',
+          studentMobile: phone || '',
+          fatherGuardianName: parentName || '',
+          fatherMobile: parentPhone || '',
+          isDemoData: false,
+        };
         try {
-          upsertStudent(user, {
-            ...makeEmptyStudentForm62(grp),
-            registerNumber: reg || extractRollToken(roll),
-            rollNo: roll || reg,
-            studentName: name,
-            fullName: name,
-            gender: String(genderRaw || '').toUpperCase().startsWith('F') ? 'Female' : String(genderRaw || '').toUpperCase().startsWith('M') ? 'Male' : '',
-            classGroupId: grp.id,
-            yearOfStudy: grp.yearOfStudy,
-            academicBatch: grp.batch,
-            admissionType: String(admRaw || '').toUpperCase().includes('LAT') ? 'LATERAL_ENTRY' : 'REGULAR',
-            emailId: email || '',
-            studentMobile: phone || '',
-            fatherGuardianName: parentName || '',
-            fatherMobile: parentPhone || '',
-            isDemoData: false,
-          });
+          if (isDemoSession) upsertStudent(user, payload);
+          else await dcnApi.createStudent(payload);
           added++;
         } catch {
           skipped++;
         }
       }
+      if (!isDemoSession && added > 0) await fetchLive();
       notify.success(`CSV import complete: ${added} added, ${skipped} skipped.`);
     };
     reader.readAsText(file);
   };
 
-  const handleOcrStudentAdded = (ocrStudent) => {
+  const handleOcrStudentAdded = async (ocrStudent) => {
     const yearNum = [1, 2, 3].includes(Number(ocrStudent.year)) ? Number(ocrStudent.year) : 3;
-    const grp = editableClassGroups.find((c) => c.yearOfStudy === yearNum) || editableClassGroups[0] || state.classGroups[0];
+    const grp = editableClassGroups.find((c) => Number(c.yearOfStudy) === yearNum) || editableClassGroups[0] || classGroups[0];
+    const payload = {
+      ...makeEmptyStudentForm62(grp),
+      registerNumber: ocrStudent.usn,
+      rollNo: ocrStudent.usn,
+      studentName: ocrStudent.name,
+      fullName: ocrStudent.name,
+      gender: ocrStudent.gender || '',
+      dateOfBirth: ocrStudent.dob || '',
+      bloodGroup: ocrStudent.bloodGroup || '',
+      emailId: ocrStudent.email || '',
+      studentMobile: ocrStudent.phone || '',
+      residentialAddress: ocrStudent.address || '',
+      permanentAddress: ocrStudent.address || '',
+      fatherGuardianName: ocrStudent.parentName || '',
+      fatherMobile: ocrStudent.parentPhone || '',
+      admissionType: ocrStudent.category === 'LATERAL_ENTRY' ? 'LATERAL_ENTRY' : 'REGULAR',
+      entryCategory: ocrStudent.category === 'LATERAL_ENTRY' ? 'Lateral Entry (2025-2027)' : 'Regular (2024-2027)',
+      sslc: { period: '', school: '', marks: '', percent: ocrStudent.tenthPercentage || '', regNo: '', remarks: '' },
+      hsc: { period: '', school: '', marks: '', percent: ocrStudent.twelfthPercentage || '', regNo: '', remarks: '' },
+      verificationStatus: 'Review Needed',
+      verificationNotes: 'Created via OCR paper-record scanner — review extracted fields against original scan.',
+      scannedRecord: ocrStudent.scannedRecord,
+      documents: ocrStudent.scannedRecord
+        ? [{
+            id: `DOC-${Date.now()}`,
+            docType: 'Scanned Admission Record (OCR)',
+            fileName: ocrStudent.scannedRecord.fileName,
+            uploadedOn: ocrStudent.scannedRecord.uploadedOn,
+            ocrConfidence: ocrStudent.scannedRecord.ocrConfidence,
+            verifiedByHuman: true,
+            imageDataUrl: ocrStudent.scannedRecord.imageDataUrl,
+          }]
+        : [],
+      isDemoData: false,
+    };
     try {
-      upsertStudent(user, {
-        ...makeEmptyStudentForm62(grp),
-        registerNumber: ocrStudent.usn,
-        rollNo: ocrStudent.usn,
-        studentName: ocrStudent.name,
-        fullName: ocrStudent.name,
-        gender: ocrStudent.gender || '',
-        dateOfBirth: ocrStudent.dob || '',
-        bloodGroup: ocrStudent.bloodGroup || '',
-        emailId: ocrStudent.email || '',
-        studentMobile: ocrStudent.phone || '',
-        residentialAddress: ocrStudent.address || '',
-        permanentAddress: ocrStudent.address || '',
-        fatherGuardianName: ocrStudent.parentName || '',
-        fatherMobile: ocrStudent.parentPhone || '',
-        admissionType: ocrStudent.category === 'LATERAL_ENTRY' ? 'LATERAL_ENTRY' : 'REGULAR',
-        entryCategory: ocrStudent.category === 'LATERAL_ENTRY' ? 'Lateral Entry (2025-2027)' : 'Regular (2024-2027)',
-        sslc: { period: '', school: '', marks: '', percent: ocrStudent.tenthPercentage || '', regNo: '', remarks: '' },
-        hsc: { period: '', school: '', marks: '', percent: ocrStudent.twelfthPercentage || '', regNo: '', remarks: '' },
-        verificationStatus: 'Review Needed',
-        verificationNotes: 'Created via OCR paper-record scanner — review extracted fields against original scan.',
-        scannedRecord: ocrStudent.scannedRecord,
-        documents: ocrStudent.scannedRecord
-          ? [{
-              id: `DOC-${Date.now()}`,
-              docType: 'Scanned Admission Record (OCR)',
-              fileName: ocrStudent.scannedRecord.fileName,
-              uploadedOn: ocrStudent.scannedRecord.uploadedOn,
-              ocrConfidence: ocrStudent.scannedRecord.ocrConfidence,
-              verifiedByHuman: true,
-              imageDataUrl: ocrStudent.scannedRecord.imageDataUrl,
-            }]
-          : [],
-        isDemoData: false,
-      });
+      if (isDemoSession) {
+        upsertStudent(user, payload);
+      } else {
+        await dcnApi.createStudent(payload);
+        await fetchLive();
+      }
+      notify.success(`Saved scanned student ${ocrStudent.name} (${ocrStudent.usn}).`);
     } catch (err) {
-      notify.error(err.message);
+      notify.error(extractApiError(err, err.message));
     }
   };
 
@@ -323,6 +351,18 @@ export function DcnStudentDatabasePage() {
       cell: ({ row }) => (
         <div className="flex items-center gap-2.5">
           {!isFaculty && (() => {
+            if (!isDemoSession) {
+              return (
+                <PrivateStudentPhoto
+                  studentId={row.id}
+                  photoRole="student"
+                  hasPhoto={Boolean(row.studentPhotoRef)}
+                  alt=""
+                  fallbackLabel={String(row.studentName || 'S').slice(0, 1).toUpperCase()}
+                  className="w-8 h-9 rounded border border-slate-200 dark:border-slate-700 shrink-0"
+                />
+              );
+            }
             const thumb = getSafePhotoThumb(row.studentPhotoRef);
             return thumb ? (
               <img src={thumb} alt="" className="w-8 h-9 rounded object-cover border border-slate-200 dark:border-slate-700 shrink-0" />
@@ -380,6 +420,12 @@ export function DcnStudentDatabasePage() {
       accessor: 'classGroupId',
       sortable: false,
       cell: ({ row }) => {
+        if (!isDemoSession) {
+          const active = liveTutorAssignments.find(
+            (ta) => ta.isActive && String(ta.classGroupId) === String(row.classGroupId)
+          );
+          return <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300">{active?.facultyName || 'Unassigned'}</span>;
+        }
         const t = getActiveTutorForClass(state, row.classGroupId);
         return <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300">{t?.faculty?.fullName || 'Unassigned'}</span>;
       },
@@ -472,13 +518,15 @@ export function DcnStudentDatabasePage() {
         )}
       </PageHeader>
 
-      <DemoBanner message="Sensitive columns (Aadhaar, Bank A/c, IFSC, Community, Religion, Disability, Income, Addresses, Parent Photos) are protected by least-privilege RBAC and masked by default. Ordinary Safe CSV exports strip sensitive PII." />
+      {isDemoSession && (
+        <DemoBanner message="Sensitive columns (Aadhaar, Bank A/c, IFSC, Community, Religion, Disability, Income, Addresses, Parent Photos) are protected by least-privilege RBAC and masked by default. Ordinary Safe CSV exports strip sensitive PII." />
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard title="Visible Students" value={counts.total} subtitle={`${counts.regular} Regular • ${counts.lateral} Lateral`} icon={Users} color="brand" />
         <StatCard title="Year Breakdown" value={`${counts.y1} / ${counts.y2} / ${counts.y3}`} subtitle="Yr 1 / Yr 2 / Yr 3" icon={Users} color="teal" />
         <StatCard title="Review Needed" value={counts.review} subtitle="Original values preserved" icon={ShieldAlert} color="amber" />
-        <StatCard title="Import Batches" value={(state.importHistory || []).length} subtitle="Traceable Excel history" icon={UserCheck} color="navy" />
+        <StatCard title="Import Batches" value={isDemoSession ? (state.importHistory || []).length : liveImportBatchCount} subtitle="Traceable Excel history" icon={UserCheck} color="navy" />
       </div>
 
       {/* Year Quick Filter Pills */}

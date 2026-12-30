@@ -141,7 +141,7 @@ Required variables in `.env` (never commit `.env` or keys to Git):
   Produces timestamped `.sql.zip` + `.sha256` sidecar outside the repository (`D:\DB_Backups\studentmodule_db\`).
 - **Validate without restoring:**
   ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File D:\STUDENT_MODULE\scripts\restore_database.ps1 -BackupZip <path-to-zip> -ValidateOnly
+  powershell -NoProfile -ExecutionPolicy Bypass -File D:\STUDENT_MODULE\scripts\restore_database.ps1 -BackupFile <path-to-zip> -MinExpectedTables 72 -ValidateOnly
   ```
 - **Restore:** Requires interactive typed `RESTORE studentmodule_db` confirmation and secure password prompt (never overwrites automatically).
 - **Existing pre-migration backup:** `D:\DB_Backups\studentmodule_db\studentmodule_db_20261226_232414.sql.zip` (verified `42` original tables, SHA-256 match). **Recommend taking a new post-Phase-C backup now that the 52 genuine records are committed.**
