@@ -118,34 +118,44 @@ export function DataTable({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60">
-                {columns.map((col, idx) => (
-                  <th
-                    key={col.id || col.accessor || idx}
-                    onClick={() => col.sortable !== false && handleSort(col.accessor || col.id)}
-                    className={cn(
-                      'px-5 py-3.5 text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider',
-                      col.sortable !== false && 'cursor-pointer select-none hover:text-brand-600 dark:hover:text-brand-400',
-                      col.className
-                    )}
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <span>{col.header}</span>
-                      {col.sortable !== false && (
-                        <span className="text-slate-400">
-                          {sortConfig.key === (col.accessor || col.id) ? (
-                            sortConfig.direction === 'asc' ? (
-                              <ArrowUp className="w-3.5 h-3.5 text-brand-500" />
-                            ) : (
-                              <ArrowDown className="w-3.5 h-3.5 text-brand-500" />
-                            )
-                          ) : (
-                            <ArrowUpDown className="w-3.5 h-3.5 opacity-40 hover:opacity-100" />
-                          )}
-                        </span>
+                {columns.map((col, idx) => {
+                  const align = col.align || 'left';
+                  return (
+                    <th
+                      key={col.id || col.accessor || idx}
+                      onClick={() => col.sortable !== false && handleSort(col.accessor || col.id)}
+                      className={cn(
+                        'px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase tracking-wider whitespace-nowrap',
+                        align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left',
+                        col.sortable !== false && 'cursor-pointer select-none hover:text-brand-600 dark:hover:text-brand-400',
+                        col.headerClassName,
+                        col.className
                       )}
-                    </div>
-                  </th>
-                ))}
+                    >
+                      <div
+                        className={cn(
+                          'flex items-center gap-1.5',
+                          align === 'center' ? 'justify-center' : align === 'right' ? 'justify-end' : 'justify-start'
+                        )}
+                      >
+                        <span>{col.header}</span>
+                        {col.sortable !== false && (
+                          <span className="text-slate-400 shrink-0">
+                            {sortConfig.key === (col.accessor || col.id) ? (
+                              sortConfig.direction === 'asc' ? (
+                                <ArrowUp className="w-3.5 h-3.5 text-brand-500" />
+                              ) : (
+                                <ArrowDown className="w-3.5 h-3.5 text-brand-500" />
+                              )
+                            ) : (
+                              <ArrowUpDown className="w-3.5 h-3.5 opacity-40 hover:opacity-100" />
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
@@ -153,7 +163,7 @@ export function DataTable({
                 Array.from({ length: 5 }).map((_, i) => (
                   <tr key={i}>
                     {columns.map((c, j) => (
-                      <td key={j} className="px-5 py-4">
+                      <td key={j} className="px-4 py-3.5 align-middle">
                         <Skeleton className="h-4 w-3/4 rounded" />
                       </td>
                     ))}
@@ -193,11 +203,13 @@ export function DataTable({
                   >
                     {columns.map((col, colIdx) => {
                       const cellValue = row[col.accessor || col.id];
+                      const align = col.align || 'left';
                       return (
                         <td
                           key={col.id || col.accessor || colIdx}
                           className={cn(
-                            'px-5 py-4 text-sm sm:text-base text-slate-800 dark:text-slate-200 tabular-nums',
+                            'px-4 py-3 align-middle text-sm text-slate-800 dark:text-slate-200 tabular-nums',
+                            align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left',
                             col.cellClassName
                           )}
                         >

@@ -73,7 +73,7 @@ export function StatCard({
   const theme = colorThemes[color || tone || 'brand'] || colorThemes.brand;
 
   return (
-    <Card className={cn('transition-colors', theme.card, className)}>
+    <Card className={cn('h-full transition-colors', theme.card, className)}>
       <CardContent className="p-5 flex flex-col justify-between h-full">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1.5 min-w-0">
@@ -81,7 +81,7 @@ export function StatCard({
               {resolvedTitle}
             </p>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-bold tracking-tight text-[#0F172A] dark:text-slate-50 tabular-nums">
+              <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A] dark:text-slate-50 tabular-nums whitespace-nowrap">
                 {value}
               </span>
             </div>
@@ -90,7 +90,7 @@ export function StatCard({
           {Icon && (
             <div
               className={cn(
-                'w-11 h-11 rounded-lg border flex items-center justify-center shrink-0 shadow-xs',
+                'w-11 h-11 rounded-lg border flex items-center justify-center shrink-0 self-start shadow-xs',
                 theme.icon
               )}
             >

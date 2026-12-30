@@ -348,8 +348,10 @@ export function DcnStudentDatabasePage() {
     {
       header: 'Roll No',
       accessor: 'rollNo',
+      headerClassName: 'w-[148px]',
+      cellClassName: 'whitespace-nowrap',
       cell: ({ row }) => (
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           {!isFaculty && (() => {
             if (!isDemoSession) {
               return (
@@ -359,20 +361,20 @@ export function DcnStudentDatabasePage() {
                   hasPhoto={Boolean(row.studentPhotoRef)}
                   alt=""
                   fallbackLabel={String(row.studentName || 'S').slice(0, 1).toUpperCase()}
-                  className="w-8 h-9 rounded border border-slate-200 dark:border-slate-700 shrink-0"
+                  className="w-9 h-10 rounded-md border border-slate-200 dark:border-slate-700 shrink-0"
                 />
               );
             }
             const thumb = getSafePhotoThumb(row.studentPhotoRef);
             return thumb ? (
-              <img src={thumb} alt="" className="w-8 h-9 rounded object-cover border border-slate-200 dark:border-slate-700 shrink-0" />
+              <img src={thumb} alt="" className="w-9 h-10 rounded-md object-cover border border-slate-200 dark:border-slate-700 shrink-0" />
             ) : (
-              <div className="w-8 h-9 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[10px] font-bold text-slate-500 shrink-0">
+              <div className="w-9 h-10 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-xs font-bold text-slate-500 shrink-0">
                 {String(row.studentName || 'S').slice(0, 1).toUpperCase()}
               </div>
             );
           })()}
-          <span className="font-mono text-xs sm:text-sm font-semibold text-blue-700 dark:text-blue-400">
+          <span className="font-mono text-sm font-semibold text-blue-700 dark:text-blue-400">
             {extractRollToken(row.rollNo || row.registerNumber)}
           </span>
         </div>
@@ -381,12 +383,15 @@ export function DcnStudentDatabasePage() {
     {
       header: 'Student Name',
       accessor: 'studentName',
+      headerClassName: 'min-w-[200px]',
       cell: ({ row }) => (
         <div className="flex items-center gap-2">
-          <div>
+          <div className="min-w-0 leading-snug">
             <div className="font-semibold text-slate-900 dark:text-slate-100">{row.studentName || row.fullName}</div>
             {row.potentialDuplicateRoll && (
-              <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-400">Potential duplicate Roll No</span>
+              <span className="inline-block mt-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                Potential duplicate Roll No
+              </span>
             )}
           </div>
           {row.isDemoData && <DemoBadge label="DEMO" />}
@@ -396,12 +401,14 @@ export function DcnStudentDatabasePage() {
     {
       header: 'Year / Class',
       accessor: 'yearOfStudy',
+      headerClassName: 'w-[120px]',
+      cellClassName: 'whitespace-nowrap',
       cell: ({ row }) => {
         const grp = classGroups.find((c) => String(c.id) === String(row.classGroupId));
         return (
-          <div>
+          <div className="leading-snug">
             <div className="font-medium text-slate-800 dark:text-slate-200">Year {row.yearOfStudy}</div>
-            <div className="text-xs text-slate-500">{grp?.code || row.classGroupId}</div>
+            <div className="text-xs font-mono text-slate-500 dark:text-slate-400">{grp?.code || row.classGroupId}</div>
           </div>
         );
       },
@@ -409,6 +416,9 @@ export function DcnStudentDatabasePage() {
     {
       header: 'Entry Category',
       accessor: 'admissionType',
+      align: 'center',
+      headerClassName: 'w-[138px]',
+      cellClassName: 'whitespace-nowrap',
       cell: ({ row }) => (
         <Badge variant={row.admissionType === 'LATERAL_ENTRY' ? 'purple' : 'blue'} size="xs">
           {row.admissionType === 'LATERAL_ENTRY' ? 'Lateral Entry' : 'Regular'}
@@ -419,21 +429,28 @@ export function DcnStudentDatabasePage() {
       header: 'Assigned Tutor',
       accessor: 'classGroupId',
       sortable: false,
+      headerClassName: 'min-w-[140px]',
+      cellClassName: 'whitespace-nowrap',
       cell: ({ row }) => {
-        if (!isDemoSession) {
-          const active = liveTutorAssignments.find(
-            (ta) => ta.isActive && String(ta.classGroupId) === String(row.classGroupId)
-          );
-          return <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300">{active?.facultyName || 'Unassigned'}</span>;
-        }
-        const t = getActiveTutorForClass(state, row.classGroupId);
-        return <span className="text-xs sm:text-sm text-slate-700 dark:text-slate-300">{t?.faculty?.fullName || 'Unassigned'}</span>;
+        const tutorName = !isDemoSession
+          ? liveTutorAssignments.find(
+              (ta) => ta.isActive && String(ta.classGroupId) === String(row.classGroupId)
+            )?.facultyName
+          : getActiveTutorForClass(state, row.classGroupId)?.faculty?.fullName;
+        return tutorName ? (
+          <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{tutorName}</span>
+        ) : (
+          <span className="text-sm text-slate-400 dark:text-slate-500 italic">Unassigned</span>
+        );
       },
     },
     ...(!isFaculty
       ? [{
           header: 'Verification',
           accessor: 'verificationStatus',
+          align: 'center',
+          headerClassName: 'w-[144px]',
+          cellClassName: 'whitespace-nowrap',
           cell: ({ row }) => (
             <Badge variant={row.verificationStatus === 'Review Needed' ? 'warning' : 'success'} size="xs">
               {row.verificationStatus || 'Verified'}
@@ -445,18 +462,35 @@ export function DcnStudentDatabasePage() {
       header: 'Actions',
       accessor: 'id',
       sortable: false,
+      align: 'right',
+      headerClassName: 'w-[164px]',
+      cellClassName: 'whitespace-nowrap',
       cell: ({ row }) => {
         const canEdit = isDemoSession ? canEditStudentRecord(state, user, row) : ['ADMIN', 'TUTOR'].includes(user?.role);
         const canOpenProfile = !isFaculty;
         return (
-          <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+          <div className="inline-flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
             {canOpenProfile && (
-              <Button variant="outline" size="xs" icon={Eye} onClick={() => navigate(`/students/${row.id}`)}>
+              <Button
+                variant="outline"
+                size="xs"
+                icon={Eye}
+                onClick={() => navigate(`/students/${row.id}`)}
+                className="h-8 px-2.5 whitespace-nowrap"
+              >
                 Profile
               </Button>
             )}
             {canEdit && (
-              <Button variant="ghost" size="xs" icon={Edit3} onClick={() => openEditModal(row)} aria-label="Edit student" />
+              <Button
+                variant="ghost"
+                size="xs"
+                icon={Edit3}
+                onClick={() => openEditModal(row)}
+                className="h-8 w-8 p-0 shrink-0"
+                aria-label="Edit student"
+                title="Edit student"
+              />
             )}
             {canEdit && (
               <Button
@@ -464,8 +498,9 @@ export function DcnStudentDatabasePage() {
                 size="xs"
                 icon={Trash2}
                 onClick={() => setDeleteTarget(row)}
-                className="text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                className="h-8 w-8 p-0 shrink-0 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
                 aria-label="Delete student"
+                title="Move to Recycle Bin"
               />
             )}
           </div>
@@ -474,8 +509,10 @@ export function DcnStudentDatabasePage() {
     },
   ];
 
+  const hasActiveFilters = Boolean(search || admissionFilter !== 'ALL' || verificationFilter !== 'ALL' || yearTab !== 'ALL');
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title="DCN Student Database"
         subtitle={
@@ -487,31 +524,13 @@ export function DcnStudentDatabasePage() {
         }
         badge={<Badge variant="neutral">{counts.total} Students</Badge>}
       >
-        {!isStudent && (
-          <Button variant="outline" size="sm" icon={Download} onClick={() => triggerDownloadCsv(false)}>
-            Safe CSV
-          </Button>
-        )}
-        {canCommitImport && (
-          <Button variant="outline" size="sm" icon={ShieldAlert} onClick={() => triggerDownloadCsv(true)}>
-            Full CSV (Audited)
-          </Button>
-        )}
-        {canCommitImport && (
-          <Button variant="secondary" size="sm" icon={FileSpreadsheet} onClick={() => setImportPreviewOpen(true)}>
-            Import Excel Preview
-          </Button>
-        )}
         {canAddAny && (
           <>
             <input ref={csvRef} type="file" accept=".csv" className="hidden" onChange={(e) => handleImportCsv(e.target.files?.[0])} />
-            <Button variant="outline" size="sm" icon={Upload} onClick={() => csvRef.current?.click()}>
-              Import CSV
-            </Button>
-            <Button variant="secondary" size="sm" icon={ScanLine} onClick={() => setScanOpen(true)}>
+            <Button variant="secondary" size="sm" icon={ScanLine} onClick={() => setScanOpen(true)} className="whitespace-nowrap">
               Scan Record
             </Button>
-            <Button variant="primary" size="sm" icon={Plus} onClick={openAddModal}>
+            <Button variant="primary" size="sm" icon={Plus} onClick={openAddModal} className="whitespace-nowrap">
               Add Student
             </Button>
           </>
@@ -522,73 +541,133 @@ export function DcnStudentDatabasePage() {
         <DemoBanner message="Sensitive columns (Aadhaar, Bank A/c, IFSC, Community, Religion, Disability, Income, Addresses, Parent Photos) are protected by least-privilege RBAC and masked by default. Ordinary Safe CSV exports strip sensitive PII." />
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {!isDemoSession && liveErr && (
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/30 px-4 py-3 text-sm text-rose-700 dark:text-rose-300">
+          <span>{liveErr}</span>
+          <Button variant="outline" size="xs" onClick={fetchLive} className="self-start sm:self-auto whitespace-nowrap">
+            Retry
+          </Button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
         <StatCard title="Visible Students" value={counts.total} subtitle={`${counts.regular} Regular • ${counts.lateral} Lateral`} icon={Users} color="brand" />
         <StatCard title="Year Breakdown" value={`${counts.y1} / ${counts.y2} / ${counts.y3}`} subtitle="Yr 1 / Yr 2 / Yr 3" icon={Users} color="teal" />
         <StatCard title="Review Needed" value={counts.review} subtitle="Original values preserved" icon={ShieldAlert} color="amber" />
         <StatCard title="Import Batches" value={isDemoSession ? (state.importHistory || []).length : liveImportBatchCount} subtitle="Traceable Excel history" icon={UserCheck} color="navy" />
       </div>
 
-      {/* Year Quick Filter Pills */}
-      <div className="flex flex-wrap items-center gap-2">
-        {[
-          { id: 'ALL', label: `All Years (${counts.total})` },
-          { id: '1', label: `First Year (${counts.y1})` },
-          { id: '2', label: `Second Year (${counts.y2})` },
-          { id: '3', label: `Third Year (${counts.y3})` },
-        ].map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setYearTab(t.id)}
-            className={cn(
-              'px-3.5 py-2 rounded-lg text-sm font-semibold border transition-colors',
-              yearTab === t.id
-                ? 'bg-[#0F172A] text-white border-[#0F172A] dark:bg-brand-600 dark:border-brand-600'
-                : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'
+      {/* Year Quick Filter Tabs + Secondary Data Tools */}
+      <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+        <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 w-fit">
+          {[
+            { id: 'ALL', label: `All Years (${counts.total})` },
+            { id: '1', label: `First Year (${counts.y1})` },
+            { id: '2', label: `Second Year (${counts.y2})` },
+            { id: '3', label: `Third Year (${counts.y3})` },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setYearTab(t.id)}
+              className={cn(
+                'px-3 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors',
+                yearTab === t.id
+                  ? 'bg-[#0F172A] text-white shadow-xs dark:bg-brand-600'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-700/60'
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {(!isStudent || canCommitImport || canAddAny) && (
+          <div className="flex flex-wrap items-center gap-2 xl:justify-end">
+            {canCommitImport && (
+              <Button variant="secondary" size="sm" icon={FileSpreadsheet} onClick={() => setImportPreviewOpen(true)} className="whitespace-nowrap">
+                Import Excel Preview
+              </Button>
             )}
-          >
-            {t.label}
-          </button>
-        ))}
+            {canAddAny && (
+              <Button variant="outline" size="sm" icon={Upload} onClick={() => csvRef.current?.click()} className="whitespace-nowrap">
+                Import CSV
+              </Button>
+            )}
+            {!isStudent && (
+              <Button variant="outline" size="sm" icon={Download} onClick={() => triggerDownloadCsv(false)} className="whitespace-nowrap">
+                Safe CSV
+              </Button>
+            )}
+            {canCommitImport && (
+              <Button variant="outline" size="sm" icon={ShieldAlert} onClick={() => triggerDownloadCsv(true)} className="whitespace-nowrap">
+                Full CSV (Audited)
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Search & Filters */}
       <Card>
-        <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <CardContent className="p-3.5 flex flex-col lg:flex-row lg:items-center gap-3">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search roll no, name, parent, notes..."
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 py-2 text-sm text-slate-900 dark:text-slate-100"
+              className="w-full h-10 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-9 pr-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition-colors"
             />
           </div>
-          <select value={admissionFilter} onChange={(e) => setAdmissionFilter(e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm">
-            <option value="ALL">All Entry Categories</option>
-            <option value="REGULAR">Regular Entry</option>
-            <option value="LATERAL_ENTRY">Lateral Entry</option>
-          </select>
-          {!isFaculty && (
-            <select value={verificationFilter} onChange={(e) => setVerificationFilter(e.target.value)} className="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm">
-              <option value="ALL">All Verification States</option>
-              <option value="Verified">Verified</option>
-              <option value="Review Needed">Review Needed ({counts.review})</option>
+
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+            <select
+              value={admissionFilter}
+              onChange={(e) => setAdmissionFilter(e.target.value)}
+              className="h-10 w-full sm:w-44 shrink-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition-colors"
+            >
+              <option value="ALL">All Entry Categories</option>
+              <option value="REGULAR">Regular Entry</option>
+              <option value="LATERAL_ENTRY">Lateral Entry</option>
             </select>
-          )}
-          {(search || admissionFilter !== 'ALL' || verificationFilter !== 'ALL' || yearTab !== 'ALL') && (
-            <Button variant="ghost" size="sm" icon={RotateCcw} onClick={() => { setSearch(''); setAdmissionFilter('ALL'); setVerificationFilter('ALL'); setYearTab('ALL'); }}>
-              Reset Filters
-            </Button>
-          )}
+
+            {!isFaculty && (
+              <select
+                value={verificationFilter}
+                onChange={(e) => setVerificationFilter(e.target.value)}
+                className="h-10 w-full sm:w-52 shrink-0 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-600 transition-colors"
+              >
+                <option value="ALL">All Verification States</option>
+                <option value="Verified">Verified</option>
+                <option value="Review Needed">Review Needed ({counts.review})</option>
+              </select>
+            )}
+
+            {hasActiveFilters && (
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={RotateCcw}
+                onClick={() => { setSearch(''); setAdmissionFilter('ALL'); setVerificationFilter('ALL'); setYearTab('ALL'); }}
+                className="h-10 shrink-0 whitespace-nowrap"
+              >
+                Reset
+              </Button>
+            )}
+
+            <span className="ml-auto pl-2 text-xs sm:text-sm font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
+              Showing {filtered.length} of {counts.total}
+            </span>
+          </div>
         </CardContent>
       </Card>
 
       <DataTable
         columns={columns}
         data={filtered}
+        isLoading={liveLoading}
         searchable={false}
         pageSize={12}
         onRowClick={(row) => {

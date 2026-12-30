@@ -82,7 +82,7 @@ export function PageHeader({
       )}
 
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div className="space-y-1 min-w-0">
+        <div className="space-y-1 min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
               {title}
@@ -97,7 +97,7 @@ export function PageHeader({
         </div>
 
         {(actions || children) && (
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap md:justify-end md:shrink-0">
             {actions || children}
           </div>
         )}
