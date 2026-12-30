@@ -20,6 +20,7 @@ const documentRoutes = require('./documentRoutes');
 const notificationRoutes = require('./notificationRoutes');
 const auditRoutes = require('./auditRoutes');
 const aiRoutes = require('./aiRoutes');
+const dcnRoutes = require('./dcnRoutes');
 
 const router = express.Router();
 
@@ -29,47 +30,52 @@ router.use('/health', healthRoutes);
 // Mount Authentication & Identity Routes
 router.use('/auth', authRoutes);
 
-// Mount Academic Hierarchy Routes (departments, courses, academic-years, semesters, batches, sections)
-router.use('/', academicRoutes);
+// Mount DCN Department Management System Routes (Primary Active API)
+router.use('/dcn', dcnRoutes);
 
-// Mount Student Demographic & Progression Routes
-router.use('/', studentRoutes);
-
-// Mount Faculty & Workload Allocation Routes
-router.use('/', facultyRoutes);
-
-// Mount Curriculum & Teaching Assignment Routes
-router.use('/', curriculumRoutes);
-
-// Mount Timetable & Room Scheduling Routes
-router.use('/', timetableRoutes);
-
-// Mount Attendance Recording & Concurrency Routes
-router.use('/', attendanceRoutes);
-
-// Mount Examination & Marks Management Routes
-router.use('/', examinationRoutes);
-
-// Mount Coursework & Assignment Routes
-router.use('/', assignmentRoutes);
-
-// Mount Fee Structure & Double-Entry Ledger Routes
-router.use('/fees', feeRoutes);
-
-// Mount Library Management & Circulation Routes
-router.use('/library', libraryRoutes);
-
-// Mount Student Digital Document Vault Routes
-router.use('/', documentRoutes);
-
-// Mount Notification & Live Alert Broadcasting Routes
-router.use('/notifications', notificationRoutes);
-
-// Mount System Audit Trail & Security Ledger Routes
-router.use('/audit-logs', auditRoutes);
-
-// Mount AI Academic Assistant & Predictive Analytics Routes
-router.use('/ai', aiRoutes);
+// Legacy Institution-Wide ERP Routes: DISABLED by default in DCN-only mode so student
+// records cannot be accessed through routes lacking DCN Tutor/Student row isolation.
+// Set ENABLE_LEGACY_ERP_ROUTES=true only if legacy modules are intentionally required.
+if (process.env.ENABLE_LEGACY_ERP_ROUTES === 'true') {
+  router.use('/', academicRoutes);
+  router.use('/', studentRoutes);
+  router.use('/', facultyRoutes);
+  router.use('/', curriculumRoutes);
+  router.use('/', timetableRoutes);
+  router.use('/', attendanceRoutes);
+  router.use('/', examinationRoutes);
+  router.use('/', assignmentRoutes);
+  router.use('/fees', feeRoutes);
+  router.use('/library', libraryRoutes);
+  router.use('/', documentRoutes);
+  router.use('/notifications', notificationRoutes);
+  router.use('/audit-logs', auditRoutes);
+  router.use('/ai', aiRoutes);
+} else {
+  const blockLegacy = (req, res) => {
+    return res.status(403).json({
+      success: false,
+      statusCode: 403,
+      error: {
+        code: 'LEGACY_ROUTE_DISABLED',
+        message: 'This legacy institution-wide route is disabled in DCN department mode. Use /api/v1/dcn/* endpoints.',
+      },
+      meta: { requestId: req.id },
+    });
+  };
+  router.use('/students', blockLegacy);
+  router.use('/faculty', blockLegacy);
+  router.use('/departments', blockLegacy);
+  router.use('/courses', blockLegacy);
+  router.use('/attendance', blockLegacy);
+  router.use('/examinations', blockLegacy);
+  router.use('/assignments', blockLegacy);
+  router.use('/fees', blockLegacy);
+  router.use('/library', blockLegacy);
+  router.use('/ai', blockLegacy);
+  router.use('/audit-logs', blockLegacy);
+  router.use('/notifications', blockLegacy);
+}
 
 module.exports = router;
 

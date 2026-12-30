@@ -74,3 +74,24 @@ ehthumbs.db
 .agent/
 .tmp/
 tmp/
+
+# ==============================================================================
+# REAL STUDENT PII, SCANS, PHOTOS, STAGING DATA & BACKUPS (NEVER COMMIT!)
+# ==============================================================================
+Students record*/
+Students record*.zip
+DCN_Student_Records_Complete.xlsx
+*.xlsx
+*.xls
+backend/private_storage/
+data/private/
+import_staging/
+student_photos/
+frontend/public/student-photos/
+backups/
+database/backups/
+*.bak
+*.sql.gz
+*.sql.zip
+*.sql.sha256
+*.dump

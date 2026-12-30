@@ -13,10 +13,15 @@ const rateLimit = require('express-rate-limit');
 const logger = require('./config/logger');
 const requestIdMiddleware = require('./middleware/requestId');
 const errorHandler = require('./middleware/errorHandler');
-const { NotFoundError } = require('./utils/errors');
+const { NotFoundError, ForbiddenError } = require('./utils/errors');
 const apiV1Router = require('./routes');
 
 const app = express();
+
+// Trust first reverse-proxy hop when deployed behind nginx/IIS (accurate rate-limit IP & audit IP)
+if (process.env.TRUST_PROXY === 'true' || process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
 
 // 1. Security Headers (Helmet)
 app.use(helmet({
@@ -25,17 +30,19 @@ app.use(helmet({
 }));
 
 // 2. Cross-Origin Resource Sharing (CORS)
+// Security Rule: NEVER allow wildcard '*' origin when credentials: true.
 const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:3000')
   .split(',')
-  .map(o => o.trim());
+  .map((o) => o.trim())
+  .filter((o) => o && o !== '*');
 
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow non-browser requests (e.g. mobile apps, curl, server-to-server) or matched origins
-    if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+    // Allow non-browser requests (curl, server-to-server) or explicitly allow-listed origins
+    if (!origin || allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
-    return callback(new Error(`Origin ${origin} not permitted by CORS policy.`));
+    return callback(new ForbiddenError(`Origin ${origin} not permitted by CORS policy.`));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

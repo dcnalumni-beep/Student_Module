@@ -20,7 +20,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useNotification } from '../../context/NotificationContext';
 import { NAVIGATION_GROUPS } from './Sidebar';
-import { masterStudentsList } from '../../features/students/studentsComparisonData';
+import { useDcnState, getVisibleStudents } from '../../services/dcnStore';
 import { cn } from '../../utils/cn';
 
 export function Header({ isCollapsed, onOpenMobileMenu }) {
@@ -28,6 +28,7 @@ export function Header({ isCollapsed, onOpenMobileMenu }) {
   const { user, logout, hasRole } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const { unreadCount, setUnreadCount } = useNotification();
+  const dcnState = useDcnState();
 
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
@@ -86,38 +87,30 @@ export function Header({ isCollapsed, onOpenMobileMenu }) {
       .filter((m) => m.label.toLowerCase().includes(q) || m.group.toLowerCase().includes(q))
       .slice(0, 5);
 
-    const students = hasRole(['SUPER_ADMIN', 'PRINCIPAL', 'HOD', 'FACULTY', 'ADMINISTRATIVE_STAFF'])
-      ? masterStudentsList
-          .filter(
-            (s) =>
-              s.name.toLowerCase().includes(q) ||
-              s.usn.toLowerCase().includes(q) ||
-              s.dept.toLowerCase().includes(q)
-          )
-          .slice(0, 4)
-      : [];
+    const visible = getVisibleStudents(dcnState, user);
+    const students = visible
+      .filter(
+        (s) =>
+          String(s.fullName || '').toLowerCase().includes(q) ||
+          String(s.registerNumber || '').toLowerCase().includes(q)
+      )
+      .slice(0, 4);
 
     return { modules, students };
-  }, [searchTerm, hasRole]);
+  }, [searchTerm, hasRole, dcnState, user]);
 
   const sampleNotifications = [
     {
       id: 1,
-      title: 'Autonomous Exam Schedule Published',
-      message: 'End-semester autonomous exam timetable for Nov/Dec 2026 is published.',
-      time: '10 mins ago',
+      title: 'DEMO Notice — DCN Workspace Active',
+      message: 'All initial records are clearly labelled DEMO DATA pending authorized imports.',
+      time: 'Just now',
     },
     {
       id: 2,
-      title: 'Attendance Shortage Alert Triggered',
-      message: '4 students in CSE Section A dipped below the 75% attendance threshold.',
-      time: '1 hour ago',
-    },
-    {
-      id: 3,
-      title: 'Predictive Academic Risk Model Updated',
-      message: 'Risk classification run completed across active student cohorts.',
-      time: '3 hours ago',
+      title: 'Timetable Status',
+      message: 'Upload a structured CSV/Excel timetable or run the generator inside Timetable Management.',
+      time: 'System',
     },
   ];
 
@@ -130,7 +123,7 @@ export function Header({ isCollapsed, onOpenMobileMenu }) {
   return (
     <header
       className={cn(
-        'sticky top-0 z-20 h-14 transition-all duration-200 ease-in-out',
+        'sticky top-0 z-20 h-14 transition-all duration-200 ease-in-out print:hidden',
         'bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800',
         'flex items-center justify-between gap-4 px-4 sm:px-6',
         isCollapsed ? 'lg:ml-16' : 'lg:ml-64'
@@ -225,11 +218,11 @@ export function Header({ isCollapsed, onOpenMobileMenu }) {
                         >
                           <span className="flex items-center gap-2 truncate">
                             <span className="font-mono text-[11px] font-semibold text-brand-600 dark:text-brand-400">
-                              {s.usn}
+                              {s.registerNumber}
                             </span>
-                            <span className="font-medium truncate">{s.name}</span>
+                            <span className="font-medium truncate">{s.fullName}</span>
                           </span>
-                          <span className="text-[11px] text-slate-400 shrink-0">{s.dept}</span>
+                          <span className="text-[11px] text-slate-400 shrink-0">Yr {s.yearOfStudy}</span>
                         </button>
                       ))}
                     </div>
@@ -241,12 +234,12 @@ export function Header({ isCollapsed, onOpenMobileMenu }) {
         </div>
       </div>
 
-      {/* Right Controls: Academic Term Context + Theme + Notifications + Account */}
+      {/* Right Controls: Department Context + Theme + Notifications + Account */}
       <div className="flex items-center gap-2.5">
         <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0F172A] text-white dark:bg-slate-800 border border-[#0F172A] dark:border-slate-700 text-xs sm:text-sm">
-          <span className="font-semibold">AY 2026–27</span>
+          <span className="font-semibold">DCN</span>
           <span className="text-slate-400">&bull;</span>
-          <span className="text-slate-300">Odd Semester</span>
+          <span className="text-slate-300">Computer Networking (Yr 1–3)</span>
         </div>
 
         {/* Theme Mode Switcher */}
@@ -390,29 +383,23 @@ export function Header({ isCollapsed, onOpenMobileMenu }) {
 
               <div className="py-1 space-y-0.5">
                 <Link
-                  to="/profile"
+                  to={user?.role === 'STUDENT' && user?.studentId ? `/students/${user.studentId}` : '/faculty'}
                   onClick={() => setUserDropdownOpen(false)}
                   className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                 >
                   <User className="w-3.5 h-3.5 text-slate-400" />
-                  <span>My Account & Sessions</span>
+                  <span>My Profile</span>
                 </Link>
-                <Link
-                  to="/settings"
-                  onClick={() => setUserDropdownOpen(false)}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                >
-                  <Settings className="w-3.5 h-3.5 text-slate-400" />
-                  <span>System Settings</span>
-                </Link>
-                <Link
-                  to="/ai-assistant"
-                  onClick={() => setUserDropdownOpen(false)}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/30 transition-colors font-medium"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-                  <span>AI Assistant</span>
-                </Link>
+                {['ADMIN', 'HOD'].includes(user?.role) && (
+                  <Link
+                    to="/settings"
+                    onClick={() => setUserDropdownOpen(false)}
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    <Settings className="w-3.5 h-3.5 text-slate-400" />
+                    <span>Department Settings</span>
+                  </Link>
+                )}
               </div>
 
               <div className="pt-1 border-t border-slate-100 dark:border-slate-800">

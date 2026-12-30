@@ -13,6 +13,36 @@ dotenv.config(); // fallback
 const app = require('./src/app');
 const logger = require('./src/config/logger');
 const { pool } = require('./src/config/database');
+const { getConfiguredKey } = require('./src/utils/dcnEncryption');
+const { validateAuthSecrets } = require('./src/utils/security');
+
+// 1b. Validate Authentication Secrets (Never logs secret values!)
+try {
+  const authStatus = validateAuthSecrets();
+  if (authStatus.persistentAccessSecret && authStatus.persistentRefreshSecret) {
+    logger.info('Authentication JWT secrets validated from environment.');
+  } else {
+    logger.warn('JWT_ACCESS_SECRET / JWT_REFRESH_SECRET not set — using ephemeral CSPRNG dev secrets (sessions reset on restart).');
+  }
+  if (!authStatus.bootstrapKeyConfigured) {
+    logger.warn('BOOTSTRAP_SETUP_KEY not set — /api/v1/auth/bootstrap-setup is disabled.');
+  }
+} catch (err) {
+  logger.error(`FATAL: ${err.message}`);
+  process.exit(1);
+}
+
+// 1c. Validate Encryption Key Configuration (Never logs key value!)
+try {
+  getConfiguredKey();
+  logger.info('DCN PII encryption key (AES-256-GCM) validated (32 bytes loaded).');
+} catch (err) {
+  if (process.env.NODE_ENV === 'production') {
+    logger.error(`FATAL: ${err.message}`);
+    process.exit(1);
+  }
+  logger.warn(`DCN PII encryption key warning (dev mode): ${err.message}`);
+}
 
 const PORT = parseInt(process.env.APP_PORT || '5000', 10);
 const HOST = process.env.APP_HOST || '0.0.0.0';

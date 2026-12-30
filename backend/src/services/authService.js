@@ -13,7 +13,8 @@ const {
   signAccessToken,
   signRefreshToken,
   verifyRefreshToken,
-  hashToken
+  hashToken,
+  timingSafeEqualString
 } = require('../utils/security');
 const {
   UnauthorizedError,
@@ -22,7 +23,8 @@ const {
   NotFoundError
 } = require('../utils/errors');
 
-const BOOTSTRAP_KEY = process.env.BOOTSTRAP_SETUP_KEY || 'INSTITUTION_BOOTSTRAP_2026_INITIAL_KEY';
+// Valid bcrypt hash of a random non-reusable secret used for uniform timing on unknown emails
+const DUMMY_PASSWORD_HASH = '$2a$12$CwTycUXWue0Thq9StjUM0uJ8lA3fJ2l0K5eF9p1rZ4nV6wX8yB0aK';
 
 /**
  * Sanitize user object for API responses (removes password_hash and internal counters).
@@ -39,6 +41,8 @@ async function login({ email, password, ipAddress = '127.0.0.1', userAgent = nul
   const user = await userRepository.findByEmail(email);
 
   if (!user) {
+    // Perform dummy bcrypt comparison to mitigate email-enumeration timing side-channel
+    await comparePassword(password, DUMMY_PASSWORD_HASH);
     await auditRepository.recordAudit({
       action: 'AUTH_LOGIN_FAILED',
       entityType: 'USER',
@@ -285,7 +289,13 @@ async function changePassword({ userId, currentPassword, newPassword, ipAddress 
  * Complete one-time secure initial setup for the bootstrap administrator account.
  */
 async function bootstrapInitialAdmin({ email, bootstrapKey, newPassword, ipAddress = '127.0.0.1', userAgent = null }) {
-  if (bootstrapKey !== BOOTSTRAP_KEY) {
+  const configuredKey = String(process.env.BOOTSTRAP_SETUP_KEY || '').trim();
+  if (!configuredKey) {
+    const err = new ForbiddenError('Bootstrap setup is disabled because BOOTSTRAP_SETUP_KEY is not configured.');
+    throw err;
+  }
+
+  if (!timingSafeEqualString(bootstrapKey, configuredKey)) {
     await auditRepository.recordAudit({
       action: 'AUTH_BOOTSTRAP_KEY_REJECTED',
       entityType: 'USER',

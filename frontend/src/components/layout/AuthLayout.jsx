@@ -3,7 +3,7 @@ import { Outlet } from 'react-router-dom';
 
 export function AuthLayout() {
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-navy-950 text-[#0F172A] dark:text-slate-100 flex flex-col justify-between font-sans">
+    <div className="min-h-screen bg-[#0B1528] text-[#0F172A] dark:text-slate-100 flex flex-col font-sans antialiased">
       <Outlet />
     </div>
   );
