@@ -3,6 +3,7 @@
  * HTTP Server Entrypoint
  */
 
+const os = require('os');
 const path = require('path');
 const dotenv = require('dotenv');
 
@@ -48,13 +49,31 @@ const PORT = parseInt(process.env.APP_PORT || '5000', 10);
 const HOST = process.env.APP_HOST || '0.0.0.0';
 
 // 2. Start HTTP Server
+function getLanAddresses() {
+  const ips = [];
+  const nets = os.networkInterfaces();
+  for (const name of Object.keys(nets)) {
+    for (const net of nets[name] || []) {
+      if (net.family === 'IPv4' && !net.internal) ips.push(net.address);
+    }
+  }
+  return ips;
+}
+
 const server = app.listen(PORT, HOST, () => {
+  const lanIps = getLanAddresses();
   logger.info(`========================================================`);
-  logger.info(`STUDENT MODULE — AI-POWERED STUDENT MANAGEMENT SYSTEM`);
-  logger.info(`Server listening on http://localhost:${PORT}`);
-  logger.info(`Environment: ${process.env.NODE_ENV || 'development'}`);
-  logger.info(`Node.js Engine: ${process.version}`);
-  logger.info(`Health Endpoint: http://localhost:${PORT}/api/v1/health`);
+  logger.info(`DCN DEPARTMENT MANAGEMENT SYSTEM — PSG PTC`);
+  logger.info(`Local URL   : http://localhost:${PORT}`);
+  if (HOST === '0.0.0.0' && lanIps.length) {
+    lanIps.forEach((ip) => logger.info(`LAN URL     : http://${ip}:${PORT}`));
+  }
+  logger.info(`Environment : ${process.env.NODE_ENV || 'development'}`);
+  if (process.env.NODE_ENV === 'production' && String(process.env.COOKIE_SECURE || '').toLowerCase() === 'false') {
+    logger.warn('COOKIE_SECURE=false — Use ONLY on trusted internal college LAN HTTP (enable HTTPS reverse proxy when available).');
+  }
+  logger.info(`Node Engine : ${process.version}`);
+  logger.info(`Health API  : http://localhost:${PORT}/api/v1/health`);
   logger.info(`========================================================`);
 });
 

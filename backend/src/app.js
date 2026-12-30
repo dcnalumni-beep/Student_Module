@@ -3,6 +3,8 @@
  * Express Application Configuration
  */
 
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -23,18 +25,41 @@ if (process.env.TRUST_PROXY === 'true' || process.env.NODE_ENV === 'production')
   app.set('trust proxy', 1);
 }
 
-// 1. Security Headers (Helmet)
-app.use(helmet({
-  contentSecurityPolicy: process.env.NODE_ENV === 'production' ? undefined : false,
-  crossOriginEmbedderPolicy: false
-}));
+const isProduction = process.env.NODE_ENV === 'production';
+const cookieSecureExplicitFalse = String(process.env.COOKIE_SECURE || '').toLowerCase() === 'false';
 
 // 2. Cross-Origin Resource Sharing (CORS)
 // Security Rule: NEVER allow wildcard '*' origin when credentials: true.
-const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:3000')
+const rawCorsEnv = process.env.CORS_ORIGINS || process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:3000';
+const allowedOrigins = rawCorsEnv
   .split(',')
   .map((o) => o.trim())
   .filter((o) => o && o !== '*');
+
+// 1. Security Headers (Helmet)
+// Explicitly allow `blob:` & `data:` images so authenticated PrivateStudentPhoto blobs render cleanly in production.
+// Disable `upgrade-insecure-requests` only when explicitly running internal LAN HTTP (COOKIE_SECURE=false).
+app.use(helmet({
+  contentSecurityPolicy: isProduction
+    ? {
+        directives: {
+          defaultSrc: ["'self'"],
+          baseUri: ["'self'"],
+          fontSrc: ["'self'", 'data:', 'https://fonts.gstatic.com'],
+          formAction: ["'self'"],
+          frameAncestors: ["'self'"],
+          imgSrc: ["'self'", 'data:', 'blob:'],
+          objectSrc: ["'none'"],
+          scriptSrc: ["'self'"],
+          scriptSrcAttr: ["'none'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          connectSrc: ["'self'", ...allowedOrigins],
+          ...(cookieSecureExplicitFalse ? { upgradeInsecureRequests: null } : {}),
+        },
+      }
+    : false,
+  crossOriginEmbedderPolicy: false
+}));
 
 app.use(cors({
   origin: (origin, callback) => {
@@ -85,27 +110,42 @@ const globalRateLimiter = rateLimit({
 });
 app.use('/api/', globalRateLimiter);
 
-// 7. Root API Info
-app.get('/', (req, res) => {
-  res.json({
-    success: true,
-    statusCode: 200,
-    message: 'Welcome to Student Module API — AI-Powered Student Management System',
-    data: {
-      version: '1.0.0',
-      apiBase: '/api/v1',
-      healthCheck: '/api/v1/health',
-      docs: '/api/v1/docs'
-    },
-    meta: {
-      requestId: req.id,
-      timestamp: new Date().toISOString()
-    }
-  });
-});
-
-// 8. Mount API v1 Routes
+// 7. Mount API v1 Routes
 app.use('/api/v1', apiV1Router);
+
+// 8. Single-Port Portable Frontend Hosting (serves built frontend/dist when present)
+const frontendDistDir = path.resolve(__dirname, '../../frontend/dist');
+const frontendIndexPath = path.join(frontendDistDir, 'index.html');
+const shouldServeFrontend =
+  String(process.env.SERVE_FRONTEND || 'true').toLowerCase() !== 'false' &&
+  fs.existsSync(frontendIndexPath);
+
+if (shouldServeFrontend) {
+  app.use(express.static(frontendDistDir, { index: false, maxAge: isProduction ? '7d' : 0 }));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    return res.sendFile(frontendIndexPath);
+  });
+} else {
+  // API-only fallback info
+  app.get('/', (req, res) => {
+    res.json({
+      success: true,
+      statusCode: 200,
+      message: 'Welcome to Student Module API — DCN Department Management System',
+      data: {
+        version: '1.0.0',
+        apiBase: '/api/v1',
+        healthCheck: '/api/v1/health',
+        docs: '/api/v1/docs'
+      },
+      meta: {
+        requestId: req.id,
+        timestamp: new Date().toISOString()
+      }
+    });
+  });
+}
 
 // 9. 404 Catch-All Handler
 app.use((req, res, next) => {

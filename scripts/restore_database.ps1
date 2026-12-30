@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     STUDENT MODULE — Hardened MySQL Database Restore & Recovery Script (Windows / PowerShell 5.1)
 .DESCRIPTION
@@ -19,7 +19,7 @@
 param (
     [Parameter(Mandatory = $true)]
     [string]$BackupFile,
-    [string]$EnvFile = "D:\STUDENT_MODULE\.env",
+    [string]$EnvFile = "",
     [string]$DbHost,
     [int]$DbPort = 0,
     [string]$DbUser,
@@ -31,6 +31,11 @@ param (
     [switch]$PromptPassword,
     [switch]$ValidateOnly
 )
+
+$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+if ([string]::IsNullOrWhiteSpace($EnvFile)) {
+    $EnvFile = Join-Path $RepoRoot ".env"
+}
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"

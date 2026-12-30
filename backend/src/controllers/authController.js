@@ -6,10 +6,16 @@
 const authService = require('../services/authService');
 
 const isProduction = process.env.NODE_ENV === 'production';
+// Allow COOKIE_SECURE=false explicitly ONLY for internal college LAN HTTP deployments.
+// Default remains true in production (HTTPS recommended).
+const useSecureCookie =
+  process.env.COOKIE_SECURE !== undefined
+    ? String(process.env.COOKIE_SECURE).toLowerCase() === 'true'
+    : isProduction;
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: isProduction,
+  secure: useSecureCookie,
   sameSite: 'lax',
   path: '/',
   maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days

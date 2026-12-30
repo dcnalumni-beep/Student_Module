@@ -18,7 +18,7 @@ const poolConfig = {
   host: process.env.DB_HOST || '127.0.0.1',
   port: parseInt(process.env.DB_PORT || '3306', 10),
   user: process.env.DB_USER || 'studentmodule_app',
-  password: process.env.DB_PASSWORD || 'Root@1234',
+  password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'studentmodule_db',
   waitForConnections: process.env.DB_WAIT_FOR_CONNECTIONS !== 'false',
   connectionLimit: parseInt(process.env.DB_CONNECTION_LIMIT || '20', 10),

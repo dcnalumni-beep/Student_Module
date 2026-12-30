@@ -43,7 +43,7 @@ router.post('/recycle-bin/:studentId/restore', requireDcnRoles(DCN_ROLES.ADMIN, 
 router.delete('/recycle-bin/:studentId', requireDcnRoles(DCN_ROLES.ADMIN, DCN_ROLES.HOD), ctrl.purgeDcnStudent);
 
 // Central Student Database (62-col contract + CRUD + Verification + Private Photos + Audited Reveal)
-router.get('/students/export', requireDcnRoles(...STAFF_ROLES), ctrl.exportDcnStudents);
+router.get('/students/export', requireDcnRoles(DCN_ROLES.ADMIN, DCN_ROLES.HOD, DCN_ROLES.TUTOR), ctrl.exportDcnStudents);
 router.get('/students/:studentId/photos/:photoRole', requireDcnRoles(DCN_ROLES.ADMIN, DCN_ROLES.HOD, DCN_ROLES.TUTOR, DCN_ROLES.STUDENT), ctrl.servePrivateStudentPhoto);
 router.post('/students/:studentId/reveal-sensitive', requireDcnRoles(DCN_ROLES.ADMIN, DCN_ROLES.HOD, DCN_ROLES.TUTOR, DCN_ROLES.STUDENT), validate(v.revealSensitiveSchema), ctrl.revealSensitiveStudentField);
 router.post('/students/:studentId/verify-field', requireDcnRoles(DCN_ROLES.ADMIN, DCN_ROLES.HOD, DCN_ROLES.TUTOR), validate(v.fieldVerificationSchema), ctrl.verifyStudentField);

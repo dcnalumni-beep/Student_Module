@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     STUDENT MODULE — Hardened MySQL Database Backup Script (Windows / PowerShell 5.1)
 .DESCRIPTION
@@ -17,18 +17,27 @@
 
 [CmdletBinding()]
 param (
-    [string]$EnvFile = "D:\STUDENT_MODULE\.env",
+    [string]$EnvFile = "",
     [string]$DbHost,
     [int]$DbPort = 0,
     [string]$DbUser,
     [string]$DbName,
-    [string]$BackupDir = "D:\DB_Backups\studentmodule_db",
+    [string]$BackupDir = "",
     [int]$RetentionDays = 30,
     [int]$MinExpectedTables = 1,
     [switch]$PromptPassword,
     [switch]$SkipPrune,
     [switch]$ValidateOnly
 )
+
+$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+if ([string]::IsNullOrWhiteSpace($EnvFile)) {
+    $EnvFile = Join-Path $RepoRoot ".env"
+}
+if ([string]::IsNullOrWhiteSpace($BackupDir)) {
+    $driveRoot = [System.IO.Path]::GetPathRoot($RepoRoot)
+    $BackupDir = Join-Path $driveRoot "DB_Backups\studentmodule_db"
+}
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -247,8 +256,9 @@ $resolvedBackupDir = [System.IO.Path]::GetFullPath($BackupDir)
 if ($resolvedBackupDir -match "\\frontend\\public(\\|$)") {
     throw "SECURITY VIOLATION: Refusing to store database backups inside a public web directory ($resolvedBackupDir)."
 }
-if ($resolvedBackupDir.StartsWith("D:\STUDENT_MODULE\", [System.StringComparison]::OrdinalIgnoreCase)) {
-    Write-Warning "BackupDir is inside the project repository ($resolvedBackupDir). Prefer an external path such as D:\DB_Backups\studentmodule_db."
+$repoPrefix = $RepoRoot.TrimEnd('\') + '\'
+if ($resolvedBackupDir.StartsWith($repoPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+    Write-Warning "BackupDir is inside the project repository ($resolvedBackupDir). Prefer an external path outside the repo."
 }
 
 # Acquire password securely (NO hardcoded default!)
